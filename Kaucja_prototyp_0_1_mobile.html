@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>Kaucja — Prototyp 0.1</title>
+  <style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#7cccf7;font-family:Arial,sans-serif;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+button{border:0;font:inherit;font-weight:800;cursor:pointer}
+#hud{position:fixed;left:12px;right:12px;top:10px;display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none}
+.profile,.stats>div,.buttons button,#mission,.card{background:rgba(13,40,67,.90);color:#fff;border:2px solid rgba(255,255,255,.55);box-shadow:0 5px 16px rgba(0,0,0,.2);border-radius:16px}
+.profile{display:flex;gap:9px;padding:8px 12px;min-width:220px}
+.avatar{font-size:38px;line-height:48px}
+.profile small{opacity:.9}.xpbar{width:125px;height:8px;background:#24455c;border-radius:8px;overflow:hidden;margin:4px 0}.xpbar i{display:block;height:100%;width:0;background:#75e34b}
+.stats{display:flex;gap:8px}.stats>div{padding:10px 13px}
+.buttons{display:flex;gap:7px;pointer-events:auto}.buttons button{padding:10px 13px;color:white;background:#1262a2}
+#mission{position:fixed;left:14px;top:98px;padding:11px 15px;line-height:1.45;min-width:220px}
+#mission b{color:#ffd83d;font-size:17px}
+#toast{position:fixed;left:50%;top:23%;transform:translate(-50%,-50%);background:rgba(0,0,0,.8);color:#fff;padding:12px 18px;border-radius:14px;font-weight:800;opacity:0;transition:.2s;pointer-events:none}
+#toast.show{opacity:1}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:20}
+.hidden{display:none!important}.card{position:relative;width:min(92vw,460px);padding:24px;text-align:center;background:#f6fbff;color:#173149;border-color:#fff}
+.card h2{margin-top:0}.card button{padding:11px 18px;border-radius:12px;background:#1778bd;color:#fff}.card .primary{background:#31a63b}
+.close{position:absolute;right:10px;top:8px;background:#d33!important;padding:4px 12px!important;font-size:20px}
+.upgrade{display:flex;justify-content:space-between;align-items:center;text-align:left;background:#e7f2fa;border-radius:13px;padding:12px;margin:9px 0}.upgrade small{display:block;color:#567;margin-top:3px}.upgrade button{background:#e5a914!important;color:#fff}
+#controls{position:fixed;inset:0;pointer-events:none}
+#joystick{position:absolute;left:22px;bottom:22px;width:118px;height:118px;border-radius:50%;background:rgba(20,50,70,.38);border:3px solid rgba(255,255,255,.7);pointer-events:auto}
+#stick{position:absolute;left:35px;top:35px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.82)}
+#action,#deposit,#sprint{position:absolute;pointer-events:auto;border-radius:50%;color:#fff;box-shadow:0 4px 12px #0005}
+#action{right:25px;bottom:145px;width:92px;height:92px;background:#27a943;border:4px solid #fff}
+#deposit{right:28px;bottom:35px;width:100px;height:70px;border-radius:18px;background:#159b61;border:3px solid #fff}
+#sprint{right:130px;bottom:35px;width:75px;height:75px;background:#176ab0;border:3px solid #fff}
+#legend{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:6px;background:#0d2843dd;color:#fff;padding:7px 10px;border-radius:12px;font-weight:800}
+@media(max-width:700px){.profile{min-width:175px;font-size:13px}.avatar{font-size:30px}.stats>div{padding:8px}.buttons button{font-size:12px;padding:8px}.buttons #resetBtn{display:none}#mission{top:82px;min-width:190px;font-size:12px}.legend{font-size:11px}}
+
+</style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div class="profile">
+      <div class="avatar">👨🏻</div>
+      <div>
+        <b id="playerName">Michał</b>
+        <div>⭐ Poziom <span id="level">1</span></div>
+        <div class="xpbar"><i id="xpFill"></i></div>
+        <small><span id="xp">0</span> / <span id="xpNext">100</span> XP</small>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div>🪙 <b id="coins">0</b></div>
+      <div>🎒 <b id="bag">0</b>/<b id="capacity">10</b></div>
+    </div>
+
+    <div class="buttons">
+      <button id="shopBtn">🛒 Sklep</button>
+      <button id="resetBtn">↻ Reset</button>
+    </div>
+  </div>
+
+  <div id="mission">
+    <b>❗ Misja</b>
+    <div>Zbierz 10 przedmiotów</div>
+    <span id="missionCount">0</span>/10 — nagroda 🪙100 + ⭐100 XP
+  </div>
+
+  <div id="toast"></div>
+
+  <div id="bagFull" class="modal hidden">
+    <div class="card">
+      <h2>🎒 Plecak pełny!</h2>
+      <p>Wróć do <b>KAUCJOMATU</b> i oddaj zebrane przedmioty.</p>
+      <button class="primary" data-close>OK</button>
+    </div>
+  </div>
+
+  <div id="shop" class="modal hidden">
+    <div class="card shop-card">
+      <button class="close" data-close>×</button>
+      <h2>🛒 Sklep</h2>
+      <p>Ulepszaj wyposażenie za monety.</p>
+      <div class="upgrade">
+        <div><b>🎒 Większy plecak</b><small>+5 miejsc</small></div>
+        <button id="bagUpgrade">🪙 <span>50</span></button>
+      </div>
+      <div class="upgrade">
+        <div><b>👟 Szybsze buty</b><small>+12% prędkości</small></div>
+        <button id="speedUpgrade">🪙 <span>75</span></button>
+      </div>
+      <div class="upgrade">
+        <div><b>🧤 Szybsze zbieranie</b><small>większy zasięg</small></div>
+        <button id="rangeUpgrade">🪙 <span>100</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="controls">
+    <div id="joystick"><div id="stick"></div></div>
+    <button id="action">ZBIERZ</button>
+    <button id="deposit">ODDAJ<br>BUTELKI</button>
+    <button id="sprint">SPRINT</button>
+  </div>
+
+  <div id="legend">
+    <span>🥤 1</span><span>🥫 2</span><span>🍾 3</span><span>✨ 10</span>
+  </div>
+
+  <script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=innerWidth,H=innerHeight,DPR=Math.min(devicePixelRatio||1,2);
+function resize(){W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',resize);resize();
+
+const state={coins:0,xp:0,level:1,capacity:10,speed:2.5,range:58,picked:0,mission:0,missionDone:false,bag:[],sprinting:false};
+const types=[
+ {name:'Plastikowa butelka',emoji:'🥤',value:1,xp:5,kind:'blue'},
+ {name:'Puszka',emoji:'🥫',value:2,xp:7,kind:'red'},
+ {name:'Szklana butelka',emoji:'🍾',value:3,xp:10,kind:'green'},
+ {name:'Duża butelka',emoji:'🧴',value:5,xp:15,kind:'gold'},
+ {name:'Złota puszka',emoji:'✨',value:10,xp:30,kind:'rare'}
+];
+
+let player={x:480,y:390,dir:1};
+let cameraX=0;
+const world={w:2800,h:700};
+let items=[];
+const spawn=[220,360,540,720,880,1030,1190,1350,1510,1670,1830,1990,2150,2320,2480,2640];
+function makeItems(){
+ items=[];
+ for(let i=0;i<spawn.length;i++){
+   const t=i%13===0?4:(i%7===0?3:(i%3===0?2:(i%2===0?1:0)));
+   items.push({x:spawn[i],y:500-(i%3)*15,type:t,taken:false,bob:Math.random()*6});
+ }
+}
+makeItems();
+
+let keys={left:false,right:false}, joy={active:false,x:0};
+function setKey(k,v){keys[k]=v}
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')setKey('left',1);if(e.key==='ArrowRight'||e.key==='d')setKey('right',1);if(e.key===' ')collectNearby()});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')setKey('left',0);if(e.key==='ArrowRight'||e.key==='d')setKey('right',0)});
+
+const joystick=document.getElementById('joystick'),stick=document.getElementById('stick');
+function joyMove(e){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;let m=Math.hypot(dx,dy),max=40;if(m>max){dx=dx/m*max;dy=dy/m*max}joy.x=dx/max;stick.style.transform=`translate(${dx}px,${dy}px)`}
+joystick.addEventListener('pointerdown',e=>{joy.active=true;joystick.setPointerCapture(e.pointerId);joyMove(e)});
+joystick.addEventListener('pointermove',e=>{if(joy.active)joyMove(e)});
+joystick.addEventListener('pointerup',()=>{joy.active=false;joy.x=0;stick.style.transform='translate(0,0)'});
+
+document.getElementById('action').onclick=collectNearby;
+document.getElementById('deposit').onclick=deposit;
+document.getElementById('sprint').onpointerdown=()=>state.sprinting=true;
+document.getElementById('sprint').onpointerup=()=>state.sprinting=false;
+document.getElementById('sprint').onpointercancel=()=>state.sprinting=false;
+
+function collectNearby(){
+ let best=null,bd=state.range;
+ for(const it of items){if(it.taken)continue;let d=Math.abs(it.x-player.x);if(d<bd){bd=d;best=it}}
+ if(!best){toast('Podejdź bliżej butelki lub puszki');return}
+ if(state.bag.length>=state.capacity){document.getElementById('bagFull').classList.remove('hidden');return}
+ best.taken=true;state.bag.push(best.type);state.picked++;state.mission++;
+ const t=types[best.type];addXP(t.xp);
+ toast(`${t.emoji} +1 ${t.name}  •  +${t.xp} XP`);
+ if(state.mission>=10&&!state.missionDone){state.missionDone=true;state.coins+=100;addXP(100);toast('🏆 Misja ukończona! +100 monet +100 XP')}
+ updateUI();
+ setTimeout(()=>{best.taken=false;best.x=spawn[Math.floor(Math.random()*spawn.length)]+(Math.random()*50-25)},2500);
+}
+function deposit(){
+ if(Math.abs(player.x-220)<125 || Math.abs(player.x-2650)<125){
+   if(!state.bag.length){toast('Plecak jest pusty');return}
+   let earned=0, gained=0;
+   for(const id of state.bag){earned+=types[id].value;gained+=types[id].xp}
+   state.bag=[];state.coins+=earned;addXP(gained);
+   toast(`♻️ Oddano butelki: +${earned} monet +${gained} XP`);
+   updateUI();
+ }else toast('Podejdź do KAUCJOMATU');
+}
+function addXP(n){state.xp+=n;while(state.xp>=state.level*100){state.xp-=state.level*100;state.level++;state.capacity+=1;toast(`⭐ Awans! Poziom ${state.level}`)}updateUI()}
+function updateUI(){
+ coins.textContent=state.coins;level.textContent=state.level;bag.textContent=state.bag.length;capacity.textContent=state.capacity;
+ xp.textContent=state.xp;xpNext.textContent=state.level*100;xpFill.style.width=(state.xp/(state.level*100)*100)+'%';
+ missionCount.textContent=Math.min(state.mission,10);
+}
+function toast(s){const t=document.getElementById('toast');t.textContent=s;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),1400)}
+
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.add('hidden'));
+document.getElementById('shopBtn').onclick=()=>document.getElementById('shop').classList.remove('hidden');
+document.getElementById('bagUpgrade').onclick=()=>buy(50,()=>state.capacity+=5,'🎒 Plecak powiększony!');
+document.getElementById('speedUpgrade').onclick=()=>buy(75,()=>state.speed+=.3,'👟 Szybsze buty!');
+document.getElementById('rangeUpgrade').onclick=()=>buy(100,()=>state.range+=12,'🧤 Większy zasięg!');
+function buy(price,fn,msg){if(state.coins<price){toast('Brakuje monet');return}state.coins-=price;fn();toast(msg);updateUI()}
+document.getElementById('resetBtn').onclick=()=>{if(confirm('Zresetować prototyp?'))location.reload()};
+
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ const groundY=H*.72;
+ cameraX=Math.max(0,Math.min(world.w-W,player.x-W*.38));
+ // sky
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#62c9ff');g.addColorStop(1,'#d7f4ff');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // distant skyline
+ ctx.fillStyle='#9bb7c8';for(let x=-100-cameraX%300;x<W+300;x+=120){let h=70+(Math.sin(x*.07)*20+30);ctx.fillRect(x,groundY-150-h,95,h+150)}
+ // trees
+ for(let x=-100-cameraX%260;x<W+260;x+=260){drawTree(x+70,groundY-90,1)}
+ // grass/road
+ ctx.fillStyle='#62b94d';ctx.fillRect(0,groundY-80,W,80);ctx.fillStyle='#3e4548';ctx.fillRect(0,groundY,W,H-groundY);ctx.fillStyle='#e6d9a6';ctx.fillRect(0,groundY-4,W,8);
+ // road markings
+ ctx.fillStyle='#f6e58d';for(let x=-cameraX%140;x<W;x+=140)ctx.fillRect(x,groundY+65,75,5);
+ // buildings/park props
+ for(let x=80-cameraX;x<world.w-cameraX;x+=520){drawBuilding(x,groundY-215,170,215)}
+ // playground
+ drawPlayground(320-cameraX,groundY-75);
+ // bins
+ for(let x=430-cameraX;x<world.w-cameraX;x+=430)drawBin(x,groundY-48);
+ // machines
+ drawMachine(220-cameraX,groundY-112);
+ drawMachine(2650-cameraX,groundY-112);
+ // shop
+ drawShop(520-cameraX,groundY-130);
+ // items
+ for(const it of items){if(!it.taken){let sx=it.x-cameraX,sy=groundY-22-(it.y%20)+Math.sin(performance.now()/300+it.bob)*3;drawItem(sx,sy,it.type)}}
+ // player
+ drawPlayer(player.x-cameraX,groundY-76);
+ requestAnimationFrame(draw);
+}
+function drawTree(x,y,s){ctx.fillStyle='#80502f';ctx.fillRect(x-8,y,16,50);ctx.fillStyle='#2e9b46';ctx.beginPath();ctx.arc(x,y,38*s,0,Math.PI*2);ctx.fill();ctx.fillStyle='#51ba55';ctx.beginPath();ctx.arc(x-20,y+10,25*s,0,Math.PI*2);ctx.arc(x+20,y+8,26*s,0,Math.PI*2);ctx.fill()}
+function drawBuilding(x,y,w,h){ctx.fillStyle='#e8a65d';ctx.fillRect(x,y,w,h);ctx.fillStyle='#d77b55';ctx.fillRect(x,y,w,12);for(let r=0;r<3;r++)for(let c=0;c<3;c++){ctx.fillStyle='#9bd5ed';ctx.fillRect(x+20+c*45,y+35+r*52,24,30)}}
+function drawPlayground(x,y){ctx.fillStyle='#c37b37';ctx.fillRect(x,y,6,55);ctx.fillRect(x+85,y,6,55);ctx.strokeStyle='#e43b3b';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+43,y-28);ctx.lineTo(x+85,y);ctx.stroke();ctx.fillStyle='#f4bf3d';ctx.beginPath();ctx.moveTo(x+48,y+4);ctx.lineTo(x+85,y+4);ctx.lineTo(x+60,y+55);ctx.fill()}
+function drawBin(x,y){ctx.fillStyle='#38545d';ctx.fillRect(x,y,35,48);ctx.fillStyle='#516d77';ctx.fillRect(x-3,y-5,41,9);ctx.fillStyle='#fff';ctx.font='20px Arial';ctx.fillText('♻',x+6,y+32)}
+function drawMachine(x,y){ctx.fillStyle='#e9eef2';ctx.fillRect(x,y,105,112);ctx.fillStyle='#27a95b';ctx.fillRect(x-10,y-35,125,32);ctx.fillStyle='#fff';ctx.font='bold 17px Arial';ctx.fillText('KAUCJOMAT',x+4,y-13);ctx.fillStyle='#65c9f0';ctx.fillRect(x+18,y+18,69,34);ctx.fillStyle='#173149';ctx.fillRect(x+44,y+61,24,35);ctx.fillStyle='#fff';ctx.font='14px Arial';ctx.fillText('♻',x+45,y+45)}
+function drawShop(x,y){ctx.fillStyle='#d95d35';ctx.fillRect(x,y,135,130);ctx.fillStyle='#fff';ctx.fillRect(x,y+35,135,8);ctx.fillStyle='#ffe0b0';ctx.fillRect(x+12,y+52,111,67);ctx.fillStyle='#fff';ctx.font='bold 21px Arial';ctx.fillText('SKLEP',x+28,y+28)}
+function drawItem(x,y,id){ctx.font='36px Arial';ctx.textAlign='center';ctx.fillText(types[id].emoji,x,y);ctx.textAlign='left'}
+function drawPlayer(x,y){ctx.save();ctx.translate(x,y);ctx.scale(player.dir,1);ctx.fillStyle='#111';ctx.beginPath();ctx.arc(0,-62,19,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e8b28a';ctx.beginPath();ctx.arc(0,-58,15,0,Math.PI*2);ctx.fill();ctx.fillStyle='#c92d25';ctx.fillRect(-18,-42,36,45);ctx.fillStyle='#1f2c38';ctx.fillRect(-15,3,11,34);ctx.fillRect(5,3,11,34);ctx.fillStyle='#fff';ctx.fillRect(-17,35,15,7);ctx.fillRect(4,35,15,7); // backpack
+ ctx.fillStyle='#243b54';ctx.fillRect(-32,-37,15,40);ctx.strokeStyle='#5ee06b';ctx.lineWidth=3;ctx.strokeRect(-29,-32,9,13);ctx.restore()}
+let last=performance.now();
+function loop(now){let dt=Math.min((now-last)/16.67,2);last=now;let dir=(keys.right?1:0)-(keys.left?1:0);if(Math.abs(joy.x)>.15)dir=joy.x;let sp=state.speed*(state.sprinting?1.6:1)*dt;if(dir){player.x+=dir*sp;player.dir=dir>0?1:-1}player.x=Math.max(50,Math.min(world.w-50,player.x));requestAnimationFrame(loop)}
+updateUI();requestAnimationFrame(loop);requestAnimationFrame(draw);
+
+</script>
+</body>
+</html>
