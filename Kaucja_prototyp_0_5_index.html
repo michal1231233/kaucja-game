@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>KAUCJA 0.5 — Bottle Hunter</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b1220;font-family:Arial,sans-serif;color:#fff}
+#app{height:100%;width:min(100vw,1100px);margin:auto;position:relative;overflow:hidden;background:#8fdcff}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+button{font:inherit}
+.hud{position:absolute;inset:0;pointer-events:none}
+.card{background:rgba(15,27,48,.86);border:1px solid rgba(255,255,255,.2);box-shadow:0 7px 25px rgba(0,0,0,.2);backdrop-filter:blur(5px);border-radius:16px}
+#profile{position:absolute;top:10px;left:10px;width:210px;padding:8px;display:flex;gap:9px;align-items:center}
+.avatar{width:50px;height:50px;border-radius:50%;background:linear-gradient(145deg,#f6d2b7,#9a5c3a);display:grid;place-items:center;font-size:30px}
+.small{font-size:11px;opacity:.8}.big{font-size:19px;font-weight:900}
+.bar{height:7px;background:#334155;border-radius:10px;overflow:hidden;margin-top:4px}.bar i{display:block;width:12%;height:100%;background:#38bdf8}
+#mission{position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:10px 15px;min-width:250px;text-align:center}
+#money{position:absolute;top:10px;right:10px;padding:9px 13px;font-weight:900}
+#bag{position:absolute;left:10px;top:82px;padding:9px 13px;font-weight:800}
+#mapBtn{position:absolute;right:10px;top:66px;padding:9px 12px;border:0;color:#fff;pointer-events:auto}
+#hint{position:absolute;left:50%;bottom:177px;transform:translateX(-50%);padding:9px 15px;font-weight:800;opacity:0;transition:.2s}
+#controls{position:absolute;left:0;right:0;bottom:0;height:150px;pointer-events:none}
+#joy{position:absolute;left:18px;bottom:18px;width:105px;height:105px;border-radius:50%;background:rgba(15,23,42,.58);border:2px solid rgba(255,255,255,.35);pointer-events:auto;display:grid;place-items:center}
+#joy:after{content:"";width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 3px 12px #0005}
+.actions{position:absolute;right:15px;bottom:15px;display:grid;grid-template-columns:repeat(2,70px);gap:10px;pointer-events:auto}
+.ctrl{width:70px;height:58px;border:0;border-radius:18px;background:rgba(15,23,42,.78);color:white;font-weight:900;font-size:14px;box-shadow:0 5px 0 #070b13}
+.ctrl:active{transform:translateY(4px);box-shadow:0 1px 0 #070b13}
+.pick{grid-row:span 2;height:126px;font-size:19px;background:#16a34a}
+.panel{display:none;position:absolute;inset:7% 7%;z-index:20;padding:20px;overflow:auto;background:rgba(12,21,38,.97);border:1px solid #64748b;border-radius:25px;box-shadow:0 20px 70px #0008}
+.panel h2{margin:0 0 15px}.close{float:right;border:0;border-radius:10px;padding:8px 12px;background:#ef4444;color:white;font-weight:900}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px;margin:8px 0;background:#1e2b43;border-radius:14px}
+.buy{border:0;border-radius:10px;padding:9px 12px;background:#fbbf24;font-weight:900}
+.mapChoice{display:block;width:100%;padding:16px;margin:10px 0;border:0;border-radius:15px;background:#334155;color:#fff;text-align:left;font-weight:900}
+.mapChoice.active{background:#166534}
+#start{position:absolute;inset:0;z-index:30;background:linear-gradient(180deg,#73d4ff,#d9f7ff 60%,#4c9f61);display:flex;align-items:center;justify-content:center;padding:20px}
+.startBox{width:min(460px,94%);padding:28px;text-align:center;background:rgba(11,20,36,.94);border-radius:28px;box-shadow:0 25px 80px #0008}
+.logo{font-size:54px;font-weight:1000;letter-spacing:4px}.tag{opacity:.8;margin-bottom:22px}
+.startBtn{width:100%;padding:17px;border:0;border-radius:16px;background:#22c55e;color:#fff;font-size:22px;font-weight:1000}
+.version{margin-top:14px;font-size:11px;opacity:.5}
+@media(max-height:650px){#controls{height:125px}.ctrl{height:50px}.pick{height:110px}#joy{bottom:10px;width:88px;height:88px}.actions{bottom:10px}}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="game"></canvas>
+
+<div id="start">
+  <div class="startBox">
+    <div class="logo">KAUCJA</div>
+    <div class="tag">BOTTLE HUNTER • OSIEDLE</div>
+    <p>Wyrusz na osiedle, zbieraj opakowania, wróć do kaucjomatu i rozwijaj swoją postać.</p>
+    <button class="startBtn" id="startBtn">▶ GRAJ</button>
+    <div class="version">PROTOTYP 0.5</div>
+  </div>
+</div>
+
+<div class="hud">
+  <div id="profile" class="card">
+    <div class="avatar">🧑</div>
+    <div><div class="small">GRACZ</div><div class="big">Poziom <span id="level">1</span></div><div class="bar"><i id="xpbar"></i></div></div>
+  </div>
+  <div id="mission" class="card"><b>🎯 MISJA</b><br><span id="missionText">Zbierz 10 rzeczy • 0/10</span></div>
+  <div id="money" class="card">💰 <span id="coins">0</span></div>
+  <div id="bag" class="card">🎒 <span id="bagText">0/20</span></div>
+  <button id="mapBtn" class="card">🗺️ MAPA</button>
+  <div id="hint" class="card">Podejdź bliżej i naciśnij ZBIERZ</div>
+
+  <div id="controls">
+    <div id="joy"></div>
+    <div class="actions">
+      <button class="ctrl" id="jump">⬆<br>SKOK</button>
+      <button class="ctrl" id="shop">🛒<br>SKLEP</button>
+      <button class="ctrl pick" id="pick">✋<br>ZBIERZ</button>
+      <button class="ctrl" id="help">?</button>
+    </div>
+  </div>
+</div>
+
+<div id="shopPanel" class="panel">
+<button class="close" onclick="closePanel('shopPanel')">ZAMKNIJ</button>
+<h2>🛒 Sklep</h2>
+<div class="row"><span>🎒 Plecak +10</span><button class="buy" onclick="buy('bag')">100 💰</button></div>
+<div class="row"><span>👟 Szybszy ruch</span><button class="buy" onclick="buy('speed')">150 💰</button></div>
+<div class="row"><span>🧲 Zasięg zbierania +25%</span><button class="buy" onclick="buy('range')">200 💰</button></div>
+<div class="row"><span>🍀 Szansa na rzadkie +10%</span><button class="buy" onclick="buy('luck')">300 💰</button></div>
+</div>
+
+<div id="mapPanel" class="panel">
+<button class="close" onclick="closePanel('mapPanel')">ZAMKNIJ</button>
+<h2>🗺️ Wybierz mapę</h2>
+<button class="mapChoice active">🏘️ OSIEDLE — odblokowana</button>
+<button class="mapChoice">🌳 PARK — poziom 5</button>
+<button class="mapChoice">🏭 STREFA PRZEMYSŁOWA — poziom 10</button>
+<button class="mapChoice">🏙️ CENTRUM — poziom 15</button>
+</div>
+
+<div id="helpPanel" class="panel">
+<button class="close" onclick="closePanel('helpPanel')">ZAMKNIJ</button>
+<h2>❔ Jak grać?</h2>
+<p>Poruszaj się po osiedlu. Szukaj butelek i puszek przy koszach, ławkach i ulicach.</p>
+<p>🎒 Gdy plecak jest pełny, wróć do zielonego <b>KAUCJOMATU</b>.</p>
+<p>💰 Każde opakowanie ma własną wartość. Rzadkie przedmioty są warte więcej.</p>
+<p>⭐ Za zbieranie i oddawanie opakowań zdobywasz XP i poziomy.</p>
+</div>
+</div>
+
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=innerWidth,H=innerHeight,DPR=devicePixelRatio||1;
+function resize(){W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',resize);resize();
+
+const world={w:4200,ground:520};
+const p={x:390,y:430,w:38,h:76,vy:0,on:false};
+let cam=0,coins=0,xp=0,level=1,bag=0,cap=20,range=55,speed=4.2,luck=0,mission=0,haul=0,playing=false;
+const keys={l:false,r:false,j:false};
+const types=[
+ ['🥤',1,5,0],['🥫',2,7,0],['🍾',3,10,0],['🧃',5,15,1],['✨',12,35,2]
+];
+const items=[], people=[
+ {x:900,d:1,s:.8,e:'🚶'}, {x:1500,d:-1,s:.7,e:'🧑'}, {x:2250,d:1,s:1,e:'🚶'}, {x:3000,d:-1,s:.9,e:'🧑'}
+], cars=[
+ {x:1200,d:1,s:1.6,e:'🚗'},{x:2450,d:-1,s:1.4,e:'🚙'},{x:3500,d:1,s:1.8,e:'🚕'}
+];
+for(let i=0;i<55;i++){let x=560+Math.random()*3500,r=Math.random(),t=r<.68?0:r<.9?1:r<.975?2:r<.994?3:4;items.push({x,t,taken:false,b:Math.random()*6})}
+const buildings=[
+ [520,210,205,'A'],[1120,220,225,'B'],[1760,220,210,'C'],[2500,240,235,'D'],[3200,250,220,'E'],[3710,240,200,'F']
+];
+const bins=[700,1060,1430,1840,2290,2760,3260,3580];
+
+function ui(){document.getElementById('coins').textContent=coins;document.getElementById('bagText').textContent=bag+'/'+cap;document.getElementById('level').textContent=level;document.getElementById('missionText').textContent='Zbierz 10 rzeczy • '+Math.min(mission,10)+'/10';document.getElementById('xpbar').style.width=Math.min(100,xp/(level*100)*100)+'%'}
+function toast(s){let h=document.getElementById('hint');h.textContent=s;h.style.opacity=1;clearTimeout(window.tt);window.tt=setTimeout(()=>h.style.opacity=0,1600)}
+function addXP(n){xp+=n;while(xp>=level*100){xp-=level*100;level++;toast('🎉 Awans! Poziom '+level)}ui()}
+function closePanel(id){document.getElementById(id).style.display='none'}
+function nearest(){let b=null,bd=999;for(const it of items)if(!it.taken){let d=Math.abs(it.x-p.x);if(d<bd){bd=d;b=it}}return bd<range?b:null}
+function collect(){
+ if(bag>=cap){toast('🎒 Plecak pełny — wróć do kaucjomatu');return}
+ if(p.x<300){deposit();return}
+ let it=nearest();if(!it){toast('Podejdź bliżej opakowania');return}
+ it.taken=true;let t=types[it.t];bag++;haul+=t[1];mission++;addXP(t[2]);toast(t[0]+' '+t[0]+' +'+t[1]+' 💰');
+ if(mission===10){coins+=100;addXP(100);toast('🏆 Misja ukończona! +100 💰')}
+ ui()
+}
+function deposit(){
+ if(p.x>330){toast('🏧 Kaucjomat jest przy starcie');return}
+ if(!bag){toast('🎒 Plecak jest pusty');return}
+ coins+=haul;addXP(bag*4);toast('🏧 Oddano '+bag+' opakowań • +'+haul+' 💰');bag=0;haul=0;ui()
+}
+function buy(t){let cost={bag:100,speed:150,range:200,luck:300}[t];if(coins<cost){toast('Brakuje monet');return}coins-=cost;if(t==='bag')cap+=10;if(t==='speed')speed+=.8;if(t==='range')range+=25;if(t==='luck')luck+=.1;toast('✅ Ulepszenie kupione');ui()}
+function press(id,down){let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();down()})}
+press('pick',collect);press('jump',()=>{if(p.on){p.vy=-12;p.on=false}});
+press('shop',()=>document.getElementById('shopPanel').style.display='block');
+press('help',()=>document.getElementById('helpPanel').style.display='block');
+press('mapBtn',()=>document.getElementById('mapPanel').style.display='block');
+press('startBtn',()=>{playing=true;document.getElementById('start').style.display='none'});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.l=true;if(e.key==='ArrowRight'||e.key==='d')keys.r=true;if(e.key===' ')keys.j=true;if(e.key==='e')collect()});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.l=false;if(e.key==='ArrowRight'||e.key==='d')keys.r=false;if(e.key===' ')keys.j=false});
+let joyStart=null;
+const joy=document.getElementById('joy');
+joy.addEventListener('pointerdown',e=>{joyStart=e.clientX;joy.setPointerCapture(e.pointerId)});
+joy.addEventListener('pointermove',e=>{if(joyStart!=null){let dx=e.clientX-joyStart;keys.l=dx<-15;keys.r=dx>15}});
+joy.addEventListener('pointerup',()=>{keys.l=keys.r=false;joyStart=null});
+function update(){
+ if(!playing)return;
+ if(keys.l)p.x-=speed;if(keys.r)p.x+=speed;
+ if(keys.j&&p.on){p.vy=-12;p.on=false;keys.j=false}
+ p.vy+=.55;p.y+=p.vy;if(p.y+p.h>=world.ground){p.y=world.ground-p.h;p.vy=0;p.on=true}
+ p.x=Math.max(60,Math.min(world.w-100,p.x));
+ for(const q of people){q.x+=q.d*q.s;if(q.x<450||q.x>world.w-100)q.d*=-1}
+ for(const q of cars){q.x+=q.d*q.s;if(q.x<-100)q.x=world.w+100;if(q.x>world.w+100)q.x=-100}
+ cam=Math.max(0,Math.min(world.w-W,p.x-W*.38))
+}
+function sx(x){return x-cam}
+function drawBuilding(x,w,h,label){
+ let y=world.ground-h;
+ ctx.fillStyle='#d8d1c9';ctx.fillRect(sx(x),y,w,h);
+ // right side for depth
+ ctx.fillStyle='#a89f97';ctx.beginPath();ctx.moveTo(sx(x+w),y);ctx.lineTo(sx(x+w+28),y+18);ctx.lineTo(sx(x+w+28),world.ground-10);ctx.lineTo(sx(x+w),world.ground);ctx.fill();
+ ctx.fillStyle='#f7f3ed';ctx.fillRect(sx(x+12),y+12,w-24,28);
+ ctx.fillStyle='#334155';ctx.font='bold 14px Arial';ctx.fillText('BLOK '+label,sx(x+25),y+31);
+ for(let yy=y+62;yy<world.ground-55;yy+=49)for(let xx=x+20;xx<x+w-20;xx+=48){ctx.fillStyle='#82c7ed';ctx.fillRect(sx(xx),yy,25,29);ctx.fillStyle='#e6a75d';ctx.fillRect(sx(xx+28),yy,5,29)}
+ ctx.fillStyle='#6b4b2a';ctx.fillRect(sx(x+w/2-18),world.ground-55,36,55);
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#69cfff');sky.addColorStop(.65,'#d7f4ff');sky.addColorStop(1,'#93d67b');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ // sun
+ ctx.fillStyle='#ffe680';ctx.beginPath();ctx.arc(W*.82,95,38,0,7);ctx.fill();
+ // distant city
+ for(let x=-100;x<world.w;x+=280){ctx.fillStyle='#b9c5d0';ctx.fillRect(sx(x),190,210,330)}
+ buildings.forEach(b=>drawBuilding(...b));
+ // park
+ ctx.fillStyle='#64bd68';ctx.fillRect(sx(760),430,430,90);
+ for(let x=810;x<1150;x+=95){ctx.fillStyle='#76502e';ctx.fillRect(sx(x),365,13,65);ctx.fillStyle='#238b48';ctx.beginPath();ctx.arc(sx(x+7),350,35,0,7);ctx.fill()}
+ // road + sidewalk
+ ctx.fillStyle='#4b5563';ctx.fillRect(sx(0),520,world.w,145);ctx.fillStyle='#e5c54a';for(let x=0;x<world.w;x+=95)ctx.fillRect(sx(x),585,58,7);
+ ctx.fillStyle='#d1d5db';ctx.fillRect(sx(0),500,world.w,20);
+ // kaucjomat
+ ctx.fillStyle='#344052';ctx.fillRect(sx(105),350,155,150);ctx.fillStyle='#16a34a';ctx.fillRect(sx(115),365,135,55);ctx.fillStyle='#fff';ctx.font='bold 18px Arial';ctx.fillText('KAUCJOMAT',sx(126),400);ctx.fillStyle='#0f172a';ctx.fillRect(sx(145),438,75,42);
+ // benches/bins
+ for(const x of bins){ctx.fillStyle='#14532d';ctx.fillRect(sx(x),463,42,38);ctx.font='24px Arial';ctx.fillText('🗑️',sx(x+4),458)}
+ for(let x=500;x<world.w;x+=430){ctx.fillStyle='#6b4b2a';ctx.fillRect(sx(x),474,75,8);ctx.fillRect(sx(x+8),482,6,18);ctx.fillRect(sx(x+60),482,6,18)}
+ // items
+ for(const it of items)if(!it.taken){ctx.font='29px Arial';ctx.fillText(types[it.t][0],sx(it.x),458+Math.sin(performance.now()/250+it.b)*3)}
+ // people
+ for(const q of people){ctx.font='30px Arial';ctx.fillText(q.e,sx(q.x),475)}
+ for(const q of cars){ctx.font='31px Arial';ctx.fillText(q.e,sx(q.x),575)}
+ // player shadow
+ ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(sx(p.x+19),world.ground+2,27,8,0,0,7);ctx.fill();
+ // human character
+ let px=sx(p.x);
+ ctx.fillStyle='#1f2937';ctx.beginPath();ctx.arc(px+19,p.y+13,14,0,7);ctx.fill();
+ ctx.fillStyle='#f0c3a3';ctx.beginPath();ctx.arc(px+19,p.y+15,11,0,7);ctx.fill();
+ ctx.fillStyle='#111827';ctx.fillRect(px+8,p.y+28,23,38);
+ ctx.fillStyle='#2563eb';ctx.fillRect(px+5,p.y+31,28,31);
+ ctx.fillStyle='#334155';ctx.fillRect(px+1,p.y+34,8,28);ctx.fillRect(px+31,p.y+34,8,28);
+ ctx.fillStyle='#111827';ctx.fillRect(px+7,p.y+64,10,15);ctx.fillRect(px+22,p.y+64,10,15);
+ // backpack
+ ctx.fillStyle='#166534';ctx.fillRect(px+4,p.y+35,8,23);
+ ctx.fillStyle='#fff';ctx.font='12px Arial';ctx.fillText('KAUCJA',px-2,p.y-10);
+ // direction marker
+ if(Math.abs((nearest()?.x||9999)-p.x)<range){ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(px+19,p.y-22,7,0,7);ctx.fill()}
+}
+function loop(){update();draw();requestAnimationFrame(loop)}
+ui();loop();
+</script>
+</body>
+</html>
