@@ -234,7 +234,7 @@ html,body,#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-ca
 #homeCanvas{position:relative;display:block;width:100%;height:auto;max-height:250px;object-fit:contain;inset:auto;border-radius:14px;background:#d3edff;border:1px solid #56748a}
 .homeActions{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
 .homeActions button{flex:1;min-width:108px;padding:10px;min-height:40px}
-#pick.contextReady{background:#866827}#pick.restReady{background:#3d759b}#pick.restReady #pickLabel{font-size:10px}
+#pick.contextReady{background:#866827}
 #profileTitle{margin-top:8px;color:#fcdc94;font-size:13px;font-weight:800}
 @media(max-width:600px){
  #worldInfo{top:192px;max-width:calc(100% - 144px);font-size:10px;padding:6px 8px}
@@ -340,6 +340,31 @@ html,body,#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-ca
 #pwaInstall img{width:26px;height:26px;border-radius:7px;flex-shrink:0}
 #pwaInstall:disabled{opacity:.6}
 #pwaInstallHint{margin:8px 0 0;color:#d9f3dc;font-size:11px;line-height:1.45}
+
+/* 2.8: compact career and collection panels. */
+.journalTabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.albumGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.albumCard{min-width:0;background:#1a2c40;border:1px solid #536a83;border-left:4px solid var(--rarity);border-radius:13px;padding:12px;display:grid;gap:5px}
+.albumCard .albumIcon{font-size:30px;line-height:1.2}
+.albumCard b{font-size:14px;overflow-wrap:anywhere}
+.albumCard small{font-size:12px;line-height:1.3;color:#b9cddd}
+.albumCard .albumTier{color:var(--rarity);font-size:11px;font-weight:800;text-transform:uppercase}
+.albumCard.unfound .albumIcon{filter:grayscale(1);opacity:.5}
+.albumCard.found{background:linear-gradient(130deg,#20364a,#1a2c40);box-shadow:inset 0 0 18px #65bb9b12}
+.careerSummary{padding:12px;margin:9px 0;border:1px solid #39745e;border-radius:13px;background:#123d32}
+.careerSummary b{color:#c6ffdd}
+.careerSummary small{display:block;color:#c0d5d3;margin-top:4px}
+.careerSummary .bar{margin-top:8px}
+@media(max-width:450px){.journalTabs{grid-template-columns:repeat(2,minmax(0,1fr))}.albumCard{padding:9px}.albumCard b{font-size:13px}.albumCard small{font-size:11px}}
+
+/* 2.8.1: housing shortcut and a clear quest destination. */
+.homeShortcut{display:flex;align-items:center;gap:12px;border:1px solid #65cfad;background:#143d3b;border-radius:14px;padding:12px;margin:12px 0}
+.homeShortcut .homeInfo{flex:1;min-width:0}.homeShortcut .homeInfo b{display:block;color:#e3fff4}.homeShortcut .homeInfo small{display:block;color:#b9e8d9;font-size:12px;line-height:1.35;margin-top:3px}
+.homeShortcut button{max-width:46%;white-space:normal;min-height:44px;background:#1a825b;color:white;font-weight:800}
+#journalHome h3{margin-top:16px}#homeBalance{color:#ffdc81;font-size:14px;font-weight:800;margin:8px 0}
+#homeBuy,#homeUpgrade{min-height:48px}
+.mapCanvas .walletMarker{position:absolute;display:grid;place-items:center;top:3%;transform:translateX(-50%);width:18px;height:18px;border-radius:50%;background:#ffe27d;color:#29394a;box-shadow:0 0 0 1px #754b20,0 1px 5px #0006;font-size:12px;z-index:6}
+.mapCanvas .walletMarker[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -348,7 +373,7 @@ html,body,#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-ca
   <div class="mapTitle" id="miniMapTitle">🗺️ OSIEDLE</div>
   <div class="mapCanvas">
     <i class="mapRoad"></i><i class="mapB1"></i><i class="mapB2"></i><i class="mapB3"></i>
-    <i class="mapPark"></i><i class="mapShop"></i><i class="mapKiosk"></i><i class="mapPlayer" id="miniPlayer"></i>
+    <i class="mapPark"></i><i class="mapShop"></i><i class="mapKiosk"></i><i class="mapPlayer" id="miniPlayer"></i><span id="miniWallet" class="walletMarker" aria-label="Cel zadania z portfelem" hidden>👛</span>
   </div>
 </div>
 <canvas id="game"></canvas>
@@ -379,7 +404,7 @@ html,body,#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-ca
     <label class="musicOption"><input id="startMusic" type="checkbox" checked> 🎵 Muzyka w tle</label>
     <button type="button" id="pwaInstall" hidden><img src="./kaucja-icon-192.png" alt=""> ZAINSTALUJ NA TELEFONIE</button>
     <p id="pwaInstallHint" role="status" aria-live="polite" hidden></p>
-    <div class="version">PROTOTYP 2.7 · APLIKACJA PWA</div>
+    <div class="version">PROTOTYP 2.8.2 · MIESZKANIE I PORTFEL</div>
   </div>
 </div>
 
@@ -422,6 +447,7 @@ html,body,#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-ca
 <button class="close" onclick="closePanel('shopPanel')">ZAMKNIJ</button>
 <h2>🛒 Sklep</h2>
 <p id="shopBalance">💰 0 monet</p><p id="discountInfo" class="journalIntro"></p>
+<div class="homeShortcut"><div class="homeInfo"><b>🏠 Mieszkanie i wyposażenie</b><small id="shopHomeStatus">Kup mieszkanie · 8 000 monet</small></div><button class="buy" id="shopHomeOpen" onclick="closePanel('shopPanel');openJournal('home')">OTWÓRZ</button></div>
 <section class="supplySection" aria-labelledby="supplyHeading">
  <h3 id="supplyHeading">🍎 Jedzenie i napoje</h3>
  <div id="supplyStatus" class="supplyStatus">Sytość 100% · Nawodnienie 100%</div>
@@ -447,9 +473,10 @@ html,body,#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-ca
 </section>
 <section class="petSection" aria-labelledby="petHeading">
  <h3 id="petHeading">🐾 Zwierzaki</h3>
- <p class="petIntro">Zwierzaki rozwijają się, gdy zbierasz z nimi opakowania. Pies zwiększa zasięg i wskazuje rzadkie butelki, kot zwiększa szansę na rzadkie okazy. Możesz mieć oba, ale aktywny jest jeden.</p>
+ <p class="petIntro">Zwierzaki rozwijają się, gdy zbierasz z nimi opakowania. Pies zwiększa zasięg i od 3. poziomu pomaga przynosić zwykłe opakowania. Kot pomaga znajdować rzadkie okazy i znaczki, a szop szybciej przeszukuje śmietniki. Możesz mieć wszystkie, ale aktywny jest jeden.</p>
  <div class="row petRow"><span class="petIcon" aria-hidden="true">🐶</span><div class="petInfo"><b>Pies</b><small id="dogStatus">Wierny towarzysz</small><small id="dogProgress"></small></div><button id="dogBtn" class="buy petBuy" onclick="choosePet('dog')">10 000 💰</button></div>
  <div class="row petRow"><span class="petIcon" aria-hidden="true">🐱</span><div class="petInfo"><b>Kot</b><small id="catStatus">Ciekawski towarzysz</small><small id="catProgress"></small></div><button id="catBtn" class="buy petBuy" onclick="choosePet('cat')">10 000 💰</button></div>
+ <div class="row petRow"><span class="petIcon" aria-hidden="true">🦝</span><div class="petInfo"><b>Szop</b><small id="raccoonStatus">Od poziomu gracza 5</small><small id="raccoonProgress"></small></div><button id="raccoonBtn" class="buy petBuy" onclick="choosePet('raccoon')">8 500 💰</button></div>
  <p id="petMessage" class="petMessage" role="status" aria-live="polite"></p>
 </section>
 </div>
@@ -509,7 +536,7 @@ html,body,#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-ca
   </div>
 </div>
 
-<p id="profileTitle">Tytuł: Początkujący</p><button class="buy" onclick="closePanel('profilePanel');openJournal('skills')">⭐ Umiejętności i tytuły</button>
+<p id="profileTitle">Tytuł: Początkujący</p><div class="homeActions"><button class="buy" onclick="closePanel('profilePanel');openJournal('skills')">⭐ Umiejętności i tytuły</button><button class="buy" onclick="closePanel('profilePanel');openJournal('home')">🏠 MIESZKANIE</button></div>
 <h3>📊 Statystyki</h3>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
   <div class="row"><span>🍾 Zebrane</span><b id="statCollected">0</b></div>
@@ -526,7 +553,7 @@ html,body,#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-ca
 <h3>🏆 Osiągnięcia</h3>
 <div id="achievements"></div>
 
-<h3>♻️ Kolekcja opakowań</h3>
+<h3>♻️ Kolekcja opakowań</h3><button class="buy" onclick="closePanel('profilePanel');openJournal('album')">📔 ALBUM ZNACZKÓW</button>
 <div id="collection"></div>
 </div>
 
@@ -579,20 +606,21 @@ html,body,#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-ca
 <p>🧤 Kup rękawice w sklepie, aby zbierać szybciej: zwykłe −10%, profesjonalne −25%, legendarne −50%. Bonusy się nie sumują. Zmiana rękawic zeruje rozpoczęte zbieranie.</p>
 <p>⚡ Sprint zużywa kondycję. Zatrzymaj się lub chodź, aby ją odzyskać. Przy niskiej sytości lub nawodnieniu bieg jest niedostępny, ale nadal możesz chodzić i zbierać.</p>
 <p>🍎 Jedzenie i napoje kupisz na górze sklepu. Wskaźniki pokazują zapas: 100% oznacza pełną sytość, pełne nawodnienie i pełną kondycję.</p>
-<p>💾 Monety, plecak, XP, poziom, zakupy i stan postaci zapisują się automatycznie w tej przeglądarce. Wersja 2.7 zachowuje zapis lokalny z 2.6 oraz zgodność z poprzednimi zapisami. Po podłączeniu bazy możesz też założyć konto online, wczytać zapis z innego urządzenia lub skopiować zapis lokalny do nowego konta. W profilu znajdziesz przycisk ZAPISZ TERAZ, stan synchronizacji i przełącznik muzyki. Potrzeby nie zmniejszają się w menu ani po zamknięciu gry.</p>
+<p>💾 Monety, plecak, XP, poziom, zakupy i stan postaci zapisują się automatycznie w tej przeglądarce. Wersja 2.8.2 zachowuje postęp z 2.8 i wcześniejszych wersji. Po podłączeniu bazy możesz też założyć konto online, wczytać zapis z innego urządzenia lub skopiować zapis lokalny do nowego konta. W profilu znajdziesz przycisk ZAPISZ TERAZ, stan synchronizacji i przełącznik muzyki. Potrzeby nie zmniejszają się w menu ani po zamknięciu gry.</p>
 <p>👥 Multiplayer Alpha: zaloguj się i graj online. Na tej samej mapie zobaczysz innych aktywnych graczy, ich nicki i poziomy. Licznik dotyczy tylko tej mapy. Tryb lokalny działa bez multiplayera. Każdy nadal ma własne butelki, zadania i ekonomię.</p>
 <p>📲 Zainstaluj Kaucję z ekranu startowego lub menu Chrome. Aplikacja po pierwszym pełnym pobraniu działa lokalnie także bez internetu. Konto, ranking, multiplayer i czat wymagają połączenia.</p>
 <p>🎯 Podejdź do kaucjomatu i dotknij MINI GRA. Trafiaj butelkami w ruchomy otwór, buduj serię i pobijaj rekord.</p>
 <p>👥 W profilu online znajdziesz znajomych i prywatny czat. Dodaj znajomego jego kodem.</p>
 <p>⭐ Za zbieranie i oddawanie opakowań zdobywasz XP i poziomy.</p>
-<p>🐾 W sklepie kup psa lub kota za monety. Zwierzaki rosną w siłę z każdą zbiórką.</p>
+<p>🐾 W sklepie kup psa, kota lub szopa (szop od 5. poziomu gracza). Pies na 3. poziomie przynosi dodatkowe zwykłe opakowania po ręcznej zbiórce, kot pomaga odkrywać znaczki, szop skraca przeszukiwanie śmietników.</p>
 <p>🎯 Dotknij górnego paska misji, aby otworzyć dziennik: cele dnia i tygodnia, nagroda logowania, umiejętności, tytuły i mieszkanie. Nagrodę dnia odbierzesz raz dziennie (czas polski).</p>
-<p>🗑️ Podejdź do zielonego śmietnika i naciśnij PRZESZUKAJ sześć razy. Każdy odnawia się po 3 minutach gry. Możesz znaleźć opakowania, monety lub kupon na zakupy.</p>
-<p>🪑 Koło ławki przycisk zmienia się na ODPOCZNIJ. Odpoczynek jest szybszy niż stanie; ruch lub skok go kończy.</p>
+<p>🗑️ Podejdź do zielonego śmietnika i naciśnij SZUKAJ sześć razy (lub mniej z szopem). Każdy odnawia się po 3 minutach gry. Możesz znaleźć opakowania, monety lub kupon na zakupy.</p>
+<p>🏅 W dzienniku w zakładce Rozwój odbieraj jednorazowe premie za poziomy 3, 5, 10, 15, 20 i 30. W Albumie zbieraj 8 znaczków. W Celach odbierz dodatkową premię za ukończenie pięciu misji dziennych.</p>
+<p>👛 Gdy pojawi się zagubiony portfel, idź za żółtym znacznikiem i naciśnij PODNIEŚ. Następnie odszukaj przechodnia w fioletowej bluzie z napisem WŁAŚCICIEL PORTFELA. Strzałka i minimapa wskażą kierunek. Naciśnij ODDAJ obok niego, aby otrzymać 60 monet i 35 XP.</p>
 <p>✨ Na wszystkich mapach można znaleźć bardzo rzadką złotą butelkę wartą 20 monet. Podczas Złotych żniw pojawiają się dodatkowe złote butelki.</p>
 <p>🏆 W minigrze znajdziesz ranking swoich zaakceptowanych znajomych online. Liczy się najlepsza ukończona runda od wersji 2.6.</p>
 <p>🌙 Dzień i noc zmieniają się co kilka minut aktywnej gry. W nocy częściej trafiają się rzadkie opakowania na mapach, które je udostępniają. Pogoda i losowe wydarzenia zmieniają się w trakcie gry.</p>
-<p>🏠 Mieszkanie możesz kupić w dzienniku. Aby wejść, wróć na Osiedle w okolice kaucjomatu. Przedmioty możesz odłożyć do schowka lub z niego wyjąć.</p>
+<p>🏠 Mieszkanie, rozbudowę i meble możesz kupić z dowolnej mapy w sklepie w sekcji MIESZKANIE (albo w dzienniku). Aby skorzystać ze schowka, wróć na Osiedle w okolice kaucjomatu. Kupione łóżko i kanapa przyspieszają zwykłą, automatyczną regenerację kondycji (odpowiednio +10% i +5%).</p>
 </div>
 <div id="journalPanel" class="panel">
  <button class="close" onclick="closePanel('journalPanel')">ZAMKNIJ</button>
@@ -600,26 +628,36 @@ html,body,#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-ca
  <nav class="journalTabs" aria-label="Dziennik">
   <button id="journalTabGoals" onclick="showJournal('goals')">🎯 Cele</button>
   <button id="journalTabSkills" onclick="showJournal('skills')">⭐ Rozwój</button>
+  <button id="journalTabAlbum" onclick="showJournal('album')">📔 Album</button>
   <button id="journalTabHome" onclick="showJournal('home')">🏠 Mieszkanie</button>
  </nav>
  <section id="journalGoals" class="journalSection">
   <section class="bonusCard"><h3>🎁 Nagroda dnia</h3><p id="dailyBonusText" class="journalIntro"></p><div id="dailyBonusDays" class="bonusDays"></div><button id="dailyBonusClaim" class="buy" type="button">ODBIERZ</button><p id="dailyBonusMsg" role="status" aria-live="polite"></p></section>
   <h3>🌦️ Świat i wydarzenia</h3><div id="eventDetails" class="row journalRow"></div>
-  <h3>📅 Misje dzienne</h3><div id="dailyQuests"></div>
+  <h3>📅 Misje dzienne</h3><div id="dailyQuests"></div><div id="dailySet28" class="careerSummary"></div>
   <h3>📆 Misje tygodniowe</h3><div id="weeklyQuests"></div>
  </section>
  <section id="journalSkills" class="journalSection" hidden>
   <p id="skillPoints" class="journalStatus"></p>
   <p class="journalIntro">Za każdy kolejny poziom otrzymujesz punkt. Możesz rozdać też punkty za poziomy zdobyte w poprzednich wersjach. Każda umiejętność ma maksymalnie 10 poziomów.</p>
   <div id="skillRows"></div>
+  <h3>🏅 Kariera zbieracza</h3><div id="career28" class="careerSummary"></div><div id="milestones28"></div>
   <h3>🏆 Tytuły gracza</h3><div id="titleRows"></div>
  </section>
+ <section id="journalAlbum" class="journalSection" hidden>
+  <h3>📔 Album odkrywcy</h3>
+  <p class="journalIntro">Podczas zbierania opakowań możesz znaleźć pamiątkowe znaczki. Nie zajmują miejsca w plecaku. Każda mapa ma własne okazy, a kot zwiększa szansę ich znalezienia.</p>
+  <div id="albumSummary28" class="careerSummary"></div>
+  <div id="albumGrid28" class="albumGrid"></div>
+  <h3>🎁 Nagrody za kolekcję</h3><div id="albumRewards28"></div>
+ </section>
  <section id="journalHome" class="journalSection" hidden>
+  <h3>🏠 Moje mieszkanie</h3><p id="homeBalance"></p>
   <canvas id="homeCanvas" width="520" height="250" aria-label="Wnętrze mieszkania"></canvas>
   <p id="homeSummary" class="journalIntro"></p>
   <div class="homeActions"><button id="homeBuy" class="buy" onclick="buyHome()">Kup mieszkanie · 8 000 💰</button><button id="homeUpgrade" class="buy" onclick="upgradeHome()">Rozbuduj · 4 000 💰</button></div>
   <p id="homeLocation" class="journalStatus"></p>
-  <div class="homeActions"><button id="homeRest" class="buy" onclick="restAtHome()">🛏️ Odpocznij</button><button id="homeStore" class="buy" onclick="transferHome(false)">🎒 Odłóż plecak</button><button id="homeWithdraw" class="buy" onclick="transferHome(true)">📦 Odbierz rzeczy</button></div>
+  <div class="homeActions"><button id="homeStore" class="buy" onclick="transferHome(false)">🎒 Odłóż plecak</button><button id="homeWithdraw" class="buy" onclick="transferHome(true)">📦 Odbierz rzeczy</button></div>
   <h3>🛋️ Meble i wyposażenie</h3><div id="furnitureRows"></div>
  </section>
  <p id="journalMessage" class="journalStatus" role="status" aria-live="polite"></p>
@@ -694,8 +732,8 @@ try{applyLook(JSON.parse(localStorage.getItem('kaucja_look_v06')),6)}catch(e){}
 function saveLook(){saveGame()}
 
 // Purchased companions remain owned after reopening the game.
-const PETS={dog:{name:'Pies',icon:'🐶',price:10000,description:'Wierny towarzysz'},cat:{name:'Kot',icon:'🐱',price:10000,description:'Ciekawski towarzysz'}};
-const petOwned={dog:false,cat:false};let activePet=null;
+const PETS={dog:{name:'Pies',icon:'🐶',price:10000,description:'Wierny towarzysz'},cat:{name:'Kot',icon:'🐱',price:10000,description:'Ciekawski towarzysz'},raccoon:{name:'Szop',icon:'🦝',price:8500,minLevel:5,description:'Mistrz śmietników'}};
+const petOwned={dog:false,cat:false,raccoon:false};let activePet=null;
 try{const saved=JSON.parse(localStorage.getItem('kaucja_pets_v14'));
  if(saved){for(const id of Object.keys(PETS))petOwned[id]=saved.owned?.[id]===true;
   if(Object.prototype.hasOwnProperty.call(PETS,saved.active)&&petOwned[saved.active])activePet=saved.active;}
@@ -712,7 +750,7 @@ const gloveOwned={basic:false,pro:false,legend:false};let activeGlove=null;
 // The local save is a versioned snapshot, not an authority for future online gameplay.
 // Game build 2.6 retains the v24 cloud schema, adding optional fields only.
 const GAME_VERSION=24;
-const SAVE_KEY='kaucja_save_v26',PREVIOUS_SAVE_KEYS=['kaucja_save_v25','kaucja_save_v24','kaucja_save_v23','kaucja_save_v22','kaucja_save_v20','kaucja_save_v18','kaucja_save_v17','kaucja_save_v15'];
+const SAVE_KEY='kaucja_save_v28',PREVIOUS_SAVE_KEYS=['kaucja_save_v26','kaucja_save_v25','kaucja_save_v24','kaucja_save_v23','kaucja_save_v22','kaucja_save_v20','kaucja_save_v18','kaucja_save_v17','kaucja_save_v15'];
 let recoveredSave=false,invalidCurrentSave=null;
 function readSavedGame(){
  for(const key of [SAVE_KEY,...PREVIOUS_SAVE_KEYS]){
@@ -721,7 +759,7 @@ function readSavedGame(){
   if(raw===null)continue;
   try{
    const data=JSON.parse(raw);
-   if(!data||typeof data!=='object'||Array.isArray(data)||data.version!==([SAVE_KEY,'kaucja_save_v25','kaucja_save_v24'].includes(key)?GAME_VERSION:Number(key.match(/v(\d+)$/)[1]))||
+   if(!data||typeof data!=='object'||Array.isArray(data)||data.version!==([SAVE_KEY,'kaucja_save_v26','kaucja_save_v25','kaucja_save_v24'].includes(key)?GAME_VERSION:Number(key.match(/v(\d+)$/)[1]))||
       !Number.isFinite(data.coins)||!Number.isFinite(data.xp)||!Number.isFinite(data.level))throw new Error('Invalid save');
    return data;
   }catch(e){recoveredSave=true;if(key===SAVE_KEY)invalidCurrentSave=raw}
@@ -730,8 +768,8 @@ function readSavedGame(){
 }
 let gameTime=0;
 const skillLevels={strength:0,stamina:0,luck:0,agility:0,trade:0};
-const petProgress={dog:{level:1,xp:0},cat:{level:1,xp:0}};
-const home={owned:false,upgraded:false,furniture:{bed:false,sofa:false,closet:false},count:0,value:0,restUntil:0};
+const petProgress={dog:{level:1,xp:0},cat:{level:1,xp:0},raccoon:{level:1,xp:0}};
+const home={owned:false,upgraded:false,furniture:{bed:false,sofa:false,closet:false},count:0,value:0};
 const activity={bins:0,vouchers:0,events:0,title:'starter',binReady:{},daily:null,weekly:null,weather:'sun',weatherUntil:180000,event:null,nextEvent:45000};
 // Wardrobe and minigame records are stored in the backwards-compatible snapshot extension.
 const bonusRewards=[20,25,30,35,40,45,75];
@@ -741,6 +779,96 @@ function validDay(s){return typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&
 function loadAddons26(d){
  const b=d?.bonusLocal;bonusLocal={lastDay:validDay(b?.lastDay)?b.lastDay:'',streak:safeNumber(b?.streak,0,0,100000),total:safeNumber(b?.total,0)};
  miniRounds=safeNumber(d?.miniRounds,0);miniHits=safeNumber(d?.miniHits,0);
+}
+// 2.8 extensions: optional in the v24 cloud snapshot, independent of bag value.
+const COLLECTIBLES28=[
+ {id:'leaf',icon:'🍃',name:'Zielony listek',tier:'Pospolity',color:'#b5db9d',weight:.045,maps:['estate','park','industrial','center']},
+ {id:'cap',icon:'🔴',name:'Kapsel retro',tier:'Niepospolity',color:'#64e0b0',weight:.025,maps:['estate','park','industrial','center']},
+ {id:'estate',icon:'🏡',name:'Znaczek osiedla',tier:'Rzadki',color:'#82cfff',weight:.012,maps:['estate']},
+ {id:'park',icon:'🌼',name:'Kwiat parkowy',tier:'Rzadki',color:'#82cfff',weight:.012,maps:['park']},
+ {id:'gear',icon:'⚙️',name:'Trybik fabryczny',tier:'Rzadki',color:'#82cfff',weight:.012,maps:['industrial']},
+ {id:'city',icon:'🌆',name:'Neon miasta',tier:'Rzadki',color:'#82cfff',weight:.012,maps:['center']},
+ {id:'crystal',icon:'💠',name:'Kryształ recyklingu',tier:'Epicki',color:'#d5a5ff',weight:.003,maps:['estate','park','industrial','center']},
+ {id:'crown',icon:'👑',name:'Korona odzysku',tier:'Legendarny',color:'#ffd369',weight:.001,maps:['center']}
+];
+const MILESTONES28=[{lv:3,name:'Początkujący',reward:75},{lv:5,name:'Zbieracz',reward:150},{lv:10,name:'Specjalista',reward:300},{lv:15,name:'Ekspert',reward:500},{lv:20,name:'Mistrz',reward:850},{lv:30,name:'Król recyklingu',reward:1500}];
+const ALBUM_REWARDS28=[{count:2,reward:80},{count:4,reward:220},{count:6,reward:500},{count:8,reward:1200}];
+let addons28={stickers:{},milestones:{},albumRewards:{},fetchReady:0},findNotice28='';
+function loadAddons28(d){
+ addons28={stickers:{},milestones:{},albumRewards:{},fetchReady:safeNumber(d?.fetchReady,0,0,1e12,false)};findNotice28='';
+ for(const a of COLLECTIBLES28)addons28.stickers[a.id]=safeNumber(d?.stickers?.[a.id],0);
+ for(const a of MILESTONES28)addons28.milestones[a.lv]=d?.milestones?.[a.lv]===true;
+ for(const a of ALBUM_REWARDS28)addons28.albumRewards[a.count]=d?.albumRewards?.[a.count]===true;
+}
+function albumCount28(){return COLLECTIBLES28.filter(a=>addons28.stickers[a.id]>0).length}
+function rollSticker28(){
+ const boost=activePet==='cat'?1.25+petProgress.cat.level*.025:1;
+ let r=Math.random();
+ for(const a of COLLECTIBLES28){if(!a.maps.includes(activeMap))continue;r-=a.weight*boost;if(r<0){
+  const first=!(addons28.stickers[a.id]>0);
+  addons28.stickers[a.id]=(addons28.stickers[a.id]||0)+1;
+  if(first)findNotice28=' · NOWY ZNACZEK '+a.icon+' '+a.name+'!';
+  return;
+ }}
+}
+function consumeFindNotice28(){const message=findNotice28;findNotice28='';return message}
+function rank28(){
+ let current={lv:1,name:'Nowicjusz'},next=null;
+ for(const a of MILESTONES28){if(level>=a.lv)current=a;else{next=a;break}}
+ return {current,next};
+}
+function allowedReward28(){return playing&&!bonusBusy&&(!onlineMode||(!cloudConflict&&!cloudExitBusy))}
+function claimMilestone28(lv){
+ const a=MILESTONES28.find(v=>v.lv===lv);
+ if(!allowedReward28()||!a||level<a.lv||addons28.milestones[lv])return;
+ addons28.milestones[lv]=true;coins+=a.reward;profile.earned+=a.reward;
+ saveGame();ui();journalMsg('🏅 Premia poziomu '+lv+': +'+moneyText(a.reward)+' monet!');
+}
+function claimAlbum28(count){
+ const a=ALBUM_REWARDS28.find(v=>v.count===count);
+ if(!allowedReward28()||!a||albumCount28()<count||addons28.albumRewards[count])return;
+ addons28.albumRewards[count]=true;coins+=a.reward;profile.earned+=a.reward;
+ saveGame();ui();journalMsg('📔 Premia za kolekcję: +'+moneyText(a.reward)+' monet!');
+}
+function renderCareer28(){
+ const {current,next}=rank28();
+ document.getElementById('career28').innerHTML='<b>🏅 '+current.name+' · poziom '+level+'</b><small>'+(next?'Następny stopień: '+next.name+' na poziomie '+next.lv:'Osiągnięto najwyższy stopień kariery')+'</small><div class="bar"><i style="width:'+(next?Math.round(100*(level-current.lv)/(next.lv-current.lv)):100)+'%"></i></div>';
+ document.getElementById('milestones28').innerHTML=MILESTONES28.map(a=>{
+  const claimed=addons28.milestones[a.lv],ready=level>=a.lv&&!claimed&&allowedReward28();
+  return '<div class="row journalRow"><div class="petInfo"><b>Poziom '+a.lv+' · '+a.name+'</b><small>'+moneyText(a.reward)+' monet</small></div><button class="buy" '+(ready?'':'disabled')+' onclick="claimMilestone28('+a.lv+')">'+(claimed?'ODEBRANO':ready?'ODBIERZ':'🔒')+'</button></div>';
+ }).join('');
+}
+function renderAlbum28(){
+ const n=albumCount28();
+ document.getElementById('albumSummary28').innerHTML='<b>Odkryto '+n+' / '+COLLECTIBLES28.length+'</b><div class="bar"><i style="width:'+100*n/COLLECTIBLES28.length+'%"></i></div>';
+ document.getElementById('albumGrid28').innerHTML=COLLECTIBLES28.map(a=>{
+  const count=addons28.stickers[a.id]||0;
+  return '<div class="albumCard '+(count?'found':'unfound')+'" style="--rarity:'+a.color+'"><span class="albumIcon">'+(count?a.icon:'🔒')+'</span><span class="albumTier">'+a.tier+'</span><b>'+a.name+'</b><small>'+(a.maps.length===4?'Każda mapa':MAPS[a.maps[0]].name)+'</small><small>Szansa bazowa: '+(a.weight*100).toLocaleString('pl-PL',{maximumFractionDigits:2})+'% / zbiórkę</small><small>'+(count?'Znaleziono: '+count:'Nieodkryty')+'</small></div>';
+ }).join('');
+ document.getElementById('albumRewards28').innerHTML=ALBUM_REWARDS28.map(a=>{
+  const claimed=addons28.albumRewards[a.count],ready=n>=a.count&&!claimed&&allowedReward28();
+  return '<div class="row journalRow"><div class="petInfo"><b>'+a.count+(a.count<=4?' unikalne znaczki':' unikalnych znaczków')+'</b><small>'+moneyText(a.reward)+' monet</small></div><button class="buy" '+(ready?'':'disabled')+' onclick="claimAlbum28('+a.count+')">'+(claimed?'ODEBRANO':ready?'ODBIERZ':'🔒')+'</button></div>';
+ }).join('');
+}
+function dailySetCount28(){return QUESTS.daily.filter(q=>activity.daily.claimed[q.id]===true).length}
+function claimDailySet28(){
+ if(!allowedReward28())return;refreshQuests();
+ const r=activity.daily;if(r.claimed.bonus28===true||dailySetCount28()<5)return;
+ r.claimed.bonus28=true;coins+=100;profile.earned+=100;addXP(50);saveGame();ui();journalMsg('🎯 Premia dnia: +100 monet i 50 XP!');
+}
+function renderDailySet28(){
+ const n=dailySetCount28(),claimed=activity.daily.claimed.bonus28===true,ready=n>=5&&!claimed&&allowedReward28();
+ document.getElementById('dailySet28').innerHTML='<b>🏅 Premia aktywności '+Math.min(n,5)+'/5</b><small>Odbierz pięć nagród za dzienne misje. Premia: 100 monet i 50 XP.</small><div class="bar"><i style="width:'+Math.min(100,n*20)+'%"></i></div><button class="buy" style="margin-top:8px" '+(ready?'':'disabled')+' onclick="claimDailySet28()">'+(claimed?'✅ ODEBRANO':ready?'ODBIERZ PREMIĘ':'W TRAKCIE')+'</button>';
+}
+function binRequired28(){return activePet==='raccoon'?(petProgress.raccoon.level>=10?3:petProgress.raccoon.level>=5?4:5):6}
+function petFetch28(){
+ if(activePet!=='dog'||petProgress.dog.level<3||bag>=cap||gameTime<addons28.fetchReady)return '';
+ let target=null,dist=collectRange()+20;
+ for(const it of items){const d=Math.abs(it.x-p.x);if(!it.taken&&!it.event&&it.t<=1&&d<dist){dist=d;target=it}}
+ if(!target||!gainPackage(target.t))return '';
+ target.taken=true;target.respawnAt=gameTime+RESPAWN_MS;
+ addons28.fetchReady=gameTime+Math.max(8000,20000-petProgress.dog.level*1000);
+ return ' · 🐶 Aport +1';
 }
 const WARDROBE_ITEMS={
  teeCoral:{name:'Koszulka koralowa',category:'top',price:180,color:'#ed795d',kind:'tee'},
@@ -796,14 +924,13 @@ function chooseWardrobe(id){
 
 let savedPools={};
 const HOME_PRICE=8000,HOME_UPGRADE=4000;
-const FURNITURE={bed:{name:'Wygodne łóżko',price:1200,effect:'Odpoczynek +25 kondycji'},sofa:{name:'Kanapa',price:700,effect:'Odpoczynek +10 kondycji'},closet:{name:'Szafa',price:900,effect:'Schowek +40 miejsc'}};
+const FURNITURE={bed:{name:'Wygodne łóżko',price:1200,effect:'Automatyczna regeneracja kondycji +10%'},sofa:{name:'Kanapa',price:700,effect:'Automatyczna regeneracja kondycji +5%'},closet:{name:'Szafa',price:900,effect:'Schowek +40 miejsc'}};
 const SKILLS={strength:{name:'💪 Siła',effect:'−4% kliknięć / poziom'},stamina:{name:'⚡ Kondycja',effect:'−4% zużycia kondycji / poziom'},luck:{name:'🍀 Szczęście',effect:'+5% szansy na rzadkie / poziom'},agility:{name:'👟 Zwinność',effect:'+3% szybkości / poziom'},trade:{name:'🤝 Handel',effect:'−2% cen zapasów, ulepszeń i rękawic / poziom'}};
-const EVENTS={festival:{name:'🎪 Festyn miejski',description:'Dodatkowe opakowania w okolicy festynu.'},match:{name:'⚽ Mecz',description:'Po meczu zostało więcej opakowań.'},goldRush:{name:'✨ Złote żniwa',description:'Dwie złote butelki i dodatkowe opakowania. Zbierz je przed końcem wydarzenia!'},wallet:{name:'👛 Zgubiony portfel',description:'Odszukaj portfel i odbierz nagrodę za zwrot.'},sale:{name:'🏷️ Promocja',description:'Zapasom, ulepszeniom i rękawicom obniżono ceny o 20%.'}};
+const EVENTS={festival:{name:'🎪 Festyn miejski',description:'Dodatkowe opakowania w okolicy festynu.'},match:{name:'⚽ Mecz',description:'Po meczu zostało więcej opakowań.'},goldRush:{name:'✨ Złote żniwa',description:'Dwie złote butelki i dodatkowe opakowania. Zbierz je przed końcem wydarzenia!'},wallet:{name:'👛 Zgubiony portfel',description:'Podnieś portfel, a następnie zanieś go oznaczonemu właścicielowi. Nagroda: 60 monet i 35 XP.'},sale:{name:'🏷️ Promocja',description:'Zapasom, ulepszeniom i rękawicom obniżono ceny o 20%.'}};
 const WEATHER={sun:'☀️ Słońce',rain:'🌧️ Deszcz',snow:'❄️ Śnieg'};
 const TITLES={starter:{name:'Początkujący',desc:'Dostępny od startu',test:()=>true},collector:{name:'Zbieracz',desc:'25 opakowań',test:()=>profile.collected>=25},scavenger:{name:'Poszukiwacz skarbów',desc:'20 przeszukanych śmietników',test:()=>activity.bins>=20},rich:{name:'Król kaucji',desc:'10 000 monet z gry',test:()=>profile.earned>=10000},pet:{name:'Przyjaciel zwierząt',desc:'Zwierzak na poziomie 5',test:()=>Object.values(petProgress).some(p=>p.level>=5)},home:{name:'Gospodarz',desc:'Kup mieszkanie',test:()=>home.owned},gold:{name:'Złoty łowca',desc:'5 złotych butelek',test:()=>profile.types[7]>=5},arcade:{name:'Mistrz rzutu',desc:'Rekord minigry 300 pkt',test:()=>miniBest>=300},legend:{name:'Łowca legend',desc:'Zbierz legendarną butelkę',test:()=>profile.types[6]>0}};
 const bins=[700,1060,1430,1840,2290,2760,3260,3580];
-const benchLocations=Array.from({length:8},(_,i)=>520+i*470+37);
-let resting=false,binTarget=null,binTaps=0,journalTab='goals';
+let binTarget=null,binTaps=0,journalTab='goals';
 
 function safeNumber(value,fallback,min=0,max=Number.MAX_SAFE_INTEGER,integer=true){
  if(typeof value!=='number'||!Number.isFinite(value)||value<min||value>max)return fallback;
@@ -858,17 +985,17 @@ function needPercent(value){return value<=0?0:Math.min(100,Math.ceil(value))}
 function sprintBlockReason(starting=true){
  if(needs.satiety<=10)return '🍎 Zjedz coś, aby móc biegać';
  if(needs.hydration<=10)return '💧 Napij się, aby móc biegać';
- if(starting?needs.stamina<15:needs.stamina<=0)return '⚡ Odpocznij, aby odzyskać kondycję';
+ if(starting?needs.stamina<15:needs.stamina<=0)return '⚡ Kondycja za niska — przestań biec, aby się zregenerowała';
  return '';
 }
 let needsSignature='',sprintSignature='';
 function renderSprint(){
  const blocked=!!sprintBlockReason(true)&&!sprinting,signature=[sprinting,blocked].join('|');if(signature===sprintSignature)return;sprintSignature=signature;
- const btn=document.getElementById('sprint');btn.innerHTML=sprinting?'🏃‍♂️<br>BIEG ON':'🏃<br>BIEG';btn.classList.toggle('sprintUnavailable',blocked);btn.classList.toggle('sprintActive',sprinting);btn.setAttribute('aria-pressed',String(sprinting));btn.setAttribute('aria-label',sprinting?'Wyłącz bieg':'Włącz bieg'+(blocked?' — potrzebujesz odpoczynku lub zapasów':''));
+ const btn=document.getElementById('sprint');btn.innerHTML=sprinting?'🏃‍♂️<br>BIEG ON':'🏃<br>BIEG';btn.classList.toggle('sprintUnavailable',blocked);btn.classList.toggle('sprintActive',sprinting);btn.setAttribute('aria-pressed',String(sprinting));btn.setAttribute('aria-label',sprinting?'Wyłącz bieg':'Włącz bieg'+(blocked?' — potrzebujesz kondycji lub zapasów':''));
 }
 function setSprinting(enabled,message=''){sprinting=enabled;renderSprint();if(message)toast(message)}
 function toggleSprint(){
- resting=false;
+ 
  if(sprinting){setSprinting(false,'🚶 Sprint wyłączony');return}
  const blocked=sprintBlockReason(true);if(blocked){toast(blocked);renderSprint();return}
  setSprinting(true,'🏃 Sprint włączony');
@@ -900,7 +1027,7 @@ function updateNeeds(dt,moving,running){
  const seconds=dt*16.667/1000,beforeFood=needs.satiety,beforeWater=needs.hydration;
  // Full stamina now lasts around 15 seconds of continuous sprint. Standing recovers faster than walking.
  if(running)needs.stamina=clampNeed(needs.stamina-SPRINT_DRAIN_PER_SEC*(1-skillLevels.stamina*.04)*seconds);
- else{const slower=(needs.satiety<=10||needs.hydration<=10) ? .5 : 1;needs.stamina=clampNeed(needs.stamina+(resting?17:moving?2.3:5.5)*slower*seconds)}
+ else{const slower=(needs.satiety<=10||needs.hydration<=10) ? .5 : 1;const furnitureBoost=home.owned?1+(home.furniture.bed ? .10 : 0)+(home.furniture.sofa ? .05 : 0):1;needs.stamina=clampNeed(needs.stamina+(moving?2.3:5.5)*slower*furnitureBoost*seconds)}
  needs.satiety=clampNeed(needs.satiety-(running?.24:moving?.12:.045)*seconds);
  needs.hydration=clampNeed(needs.hydration-(running?.36:moving?.18:.06)*seconds);
  const block=sprinting?sprintBlockReason(false):'';
@@ -943,24 +1070,25 @@ function renderPets(){
  document.getElementById('shopBalance').textContent='💰 '+moneyText(coins)+' monet';
  for(const id of Object.keys(PETS)){
   const def=PETS[id],owned=petOwned[id],active=activePet===id,btn=document.getElementById(id+'Btn');
-  btn.textContent=active?'ODWOŁAJ':owned?'WYBIERZ':moneyText(def.price)+' 💰';
+  btn.textContent=active?'ODWOŁAJ':owned?'WYBIERZ':level<(def.minLevel||1)?'🔒 POZ. '+def.minLevel:moneyText(def.price)+' 💰';btn.disabled=!owned&&level<(def.minLevel||1);
   btn.classList.toggle('active',active);btn.setAttribute('aria-pressed',String(active));
-  document.getElementById(id+'Status').textContent=active?'Podąża za Tobą':owned?'Posiadany':def.description;
+  document.getElementById(id+'Status').textContent=active?'Podąża za Tobą':owned?'Posiadany':level<(def.minLevel||1)?'Od poziomu gracza '+def.minLevel:def.description;
  }
- for(const id of Object.keys(PETS)){const v=petProgress[id];document.getElementById(id+'Progress').textContent=petOwned[id]?'Poziom '+v.level+' · '+v.xp+'/'+(v.level*60)+' XP · '+(id==='dog'?'zasięg +'+(8+v.level*2):'rzadkie +'+Math.round((.15+v.level*.025)*100)+'%'):''}
+ for(const id of Object.keys(PETS)){const v=petProgress[id];document.getElementById(id+'Progress').textContent=petOwned[id]?'Poziom '+v.level+' · '+(v.level===10?'MAX':v.xp+'/'+(v.level*60)+' XP')+' · '+(id==='dog'?'zasięg +'+(8+v.level*2)+(v.level>=3?' · aport aktywny':' · aport od poz. 3'):id==='cat'?'rzadkie +'+Math.round((.15+v.level*.025)*100)+'% · znaczki +'+Math.round((.25+v.level*.025)*100)+'%':'śmietnik: '+(v.level>=10?3:v.level>=5?4:5)+' kliknięć'):''}
  document.getElementById('profilePet').textContent=activePet?PETS[activePet].icon+' '+PETS[activePet].name+' · poz. '+petProgress[activePet].level:'Brak';
 }
 function choosePet(id){
  if(!playing||!Object.prototype.hasOwnProperty.call(PETS,id))return;
  const def=PETS[id],isPurchase=!petOwned[id];
  if(isPurchase){
+  if(level<(def.minLevel||1)){petFeedback('Od poziomu '+def.minLevel+'.');return}
   if(coins<def.price){petFeedback('Brakuje '+moneyText(def.price-coins)+' monet na zakup.');return}
   coins-=def.price;petOwned[id]=true;
  }
  if(activePet===id){activePet=null;petFeedback('Zwierzak odwołany. Możesz wybrać go ponownie.');}
  else{activePet=id;companion.x=Math.max(28,Math.min(world.w-28,p.x-p.dir*65));companion.dir=p.dir;companion.phase=0;companion.moving=false;
   petFeedback(isPurchase?'✅ '+def.name+' kupiony! Podąży za Tobą.':'✅ '+def.name+' znów wyrusza z Tobą.');}
- savePets();ui();
+ clearBin();clearCollect();savePets();ui();updatePickUI();
 }
 function updateCompanion(dt){
  if(!activePet)return;
@@ -1023,7 +1151,7 @@ function chooseMap(id){
  const def=MAPS[id],msg=document.getElementById('mapMessage');
  if(level<def.minLevel){msg.textContent='Mapa odblokuje się na poziomie '+def.minLevel+'. Brakuje '+(def.minLevel-level)+' poziomów.';return}
  if(id===activeMap){closePanel('mapPanel');return}
- mapPositions[activeMap]=p.x;releaseControls();clearCollect();clearBin();resting=false;praiseUntil=0;activeMap=id;activateMap(id);
+ mapPositions[activeMap]=p.x;releaseControls();clearCollect();clearBin();praiseUntil=0;activeMap=id;activateMap(id);
  p.x=mapPositions[id];p.y=world.ground-p.h;p.vx=0;p.vy=0;p.on=true;p.dir=1;p.walkPhase=0;
  companion.x=Math.max(28,p.x-65);companion.dir=1;companion.phase=0;companion.moving=false;
  cam=Math.max(0,Math.min(world.w-W,p.x-W*.48));respawnItems(0);closePanel('mapPanel');ui();updatePickUI();updateMiniMap();saveGame();toast('🗺️ '+def.name);mpMapChanged();
@@ -1083,38 +1211,40 @@ function targetBottle(){
 }
 let lastPickUI='';
 function updatePickUI(){
- const a=actionTarget(),it=a.kind==='bottle'?a.item:null,progress=it?(it===collectTarget?collectTaps:0):a.kind==='bin'?binTaps:0,needed=it?requiredTaps(it.t):a.kind==='bin'?6:0;
- const display={deposit:['ODDAJ','♻️',bag+' szt.'],bottle:['ZBIERZ',activeGlove?'🧤':'✋',progress+'/'+needed],bin:['SZUKAJ','🗑️',progress+'/6'],cooldown:['ŚMIETNIK','🗑️',Math.ceil(a.left/1000)+' s'],bench:[resting?'WSTAŃ':'ODPOCZNIJ','🪑',resting?'Regeneracja':''],wallet:['ODDAJ','👛','Portfel'],full:['ZBIERZ','🎒','PEŁNY'],none:['ZBIERZ','✋','']}[a.kind];
+ const a=actionTarget(),it=a.kind==='bottle'?a.item:null,progress=it?(it===collectTarget?collectTaps:0):a.kind==='bin'?binTaps:0,needed=it?requiredTaps(it.t):a.kind==='bin'?binRequired28():0;
+ const display={deposit:['ODDAJ','♻️',bag+' szt.'],bottle:['ZBIERZ',activeGlove?'🧤':'✋',progress+'/'+needed],bin:['SZUKAJ','🗑️',progress+'/'+binRequired28()],cooldown:['ŚMIETNIK','🗑️',Math.ceil(a.left/1000)+' s'],walletPickup:['PODNIEŚ','👛','Portfel'],walletReturn:['ODDAJ','👤','Właściciel'],full:['ZBIERZ','🎒','PEŁNY'],none:['ZBIERZ','✋','']}[a.kind];
  const [label,icon,counter]=display,signature=[a.kind,label,icon,counter,needed,progress].join('|');if(signature===lastPickUI)return;lastPickUI=signature;
  document.getElementById('pickLabel').textContent=label;document.getElementById('pickIcon').textContent=icon;document.getElementById('pickCounter').textContent=counter;
  document.getElementById('pickTrack').hidden=!needed;
  document.getElementById('pickFill').style.width=(needed?100*progress/needed:0)+'%';
- const btn=document.getElementById('pick');btn.classList.toggle('collecting',!!it);btn.classList.toggle('depositReady',a.kind==='deposit');btn.classList.toggle('contextReady',['bin','cooldown','wallet'].includes(a.kind));btn.classList.toggle('restReady',a.kind==='bench');
+ const btn=document.getElementById('pick');btn.classList.toggle('collecting',!!it);btn.classList.toggle('depositReady',a.kind==='deposit');btn.classList.toggle('contextReady',['bin','cooldown','walletPickup','walletReturn'].includes(a.kind));
  btn.setAttribute('aria-label',label+(counter?' '+counter:''));
 }
 function collect(){
  if(!canPlay())return;
  const a=actionTarget();
  if(a.kind==='deposit'){clearCollect();clearBin();deposit();updatePickUI();return}
- if(a.kind==='bench'){clearCollect();clearBin();resting=!resting;if(resting){setSprinting(false);toast('🪑 Odpoczywasz — kondycja regeneruje się szybciej')}else toast('🚶 Koniec odpoczynku');updatePickUI();return}
- if(a.kind==='wallet'){resting=false;returnWallet();return}
+ if(a.kind==='walletPickup'){pickWallet281();return}
+ if(a.kind==='walletReturn'){returnWallet();return}
  if(a.kind==='cooldown'){toast('🗑️ Śmietnik odnowi się za '+Math.ceil(a.left/1000)+' s');return}
  if(a.kind==='full'){clearCollect();clearBin();toast('🎒 Plecak pełny — wróć do kaucjomatu');updatePickUI();return}
  if(a.kind==='bin'){searchBin(a.index);return}
- if(a.kind!=='bottle'){clearCollect();clearBin();toast('Podejdź bliżej opakowania, śmietnika lub ławki');updatePickUI();return}
- const it=a.item;resting=false;clearBin();if(collectTarget!==it){collectTarget=it;collectTaps=0}
+ if(a.kind!=='bottle'){clearCollect();clearBin();toast('Podejdź bliżej opakowania lub śmietnika');updatePickUI();return}
+ const it=a.item;clearBin();if(collectTarget!==it){collectTarget=it;collectTaps=0}
  const t=types[it.t],required=requiredTaps(it.t);collectTaps++;
  if(collectTaps<required){updatePickUI();return}
  it.taken=true;it.respawnAt=it.event?0:gameTime+RESPAWN_MS;clearCollect();
  gainPackage(it.t);if(it.event)markEventUsed();
- toast(t[0]+' Zebrano • wartość '+t[1]+' 💰');
- if(missionCompletedNotice){toast('🏆 Misja ukończona! +100 💰');missionCompletedNotice=false;}
+ const notice=consumeFindNotice28(),fetch=petFetch28(),secondNotice=consumeFindNotice28();
+ let message=t[0]+' Zebrano • '+t[1]+' 💰'+fetch;
+ if(missionCompletedNotice){message+=' · 🏆 +100 za misję';missionCompletedNotice=false;}
+ toast(message+notice+secondNotice);
  saveGame();ui();updatePickUI();
 }
 function deposit(){
  if(p.x>330){toast('🏧 Kaucjomat jest przy starcie');return}
  if(!bag){toast('🎒 Plecak jest pusty');return}
- const count=bag,value=haul;coins+=value;profile.earned+=value;profile.deposits++;bag=0;haul=0;addXP(count*4);questProgress('deposit',1);questProgress('depositValue',value);
+ const count=bag,value=haul;coins+=value;profile.earned+=value;profile.deposits++;bag=0;haul=0;addXP(count*4);questProgress('deposit',1);questProgress('depositValue',value);questProgress('depositCount28',count);
  playFx('deposit');praiseUntil=gameTime+PRAISE_TIME;toast('🏧 Oddano '+count+' opakowań • +'+value+' 💰');saveGame();ui();updatePickUI();
 }
 function buy(t){if(!playing||!['bag','speed','range','luck'].includes(t))return;let raw={bag:100,speed:150,range:200,luck:300}[t];let cost=shopPrice(raw);if(coins<cost){toast('Brakuje monet');return}coins-=cost;if(saleActive())markEventUsed();if(t==='bag')cap+=10;if(t==='speed')speed+=.8;if(t==='range')range+=25;if(t==='luck')luck+=.1;saveGame();toast('✅ Ulepszenie kupione');ui();updatePickUI()}
@@ -1177,7 +1307,7 @@ function hold(id,key){
   b.addEventListener('touchend',endTouch,nonPassive);b.addEventListener('touchcancel',endTouch,nonPassive);
  }
 }
-press('pick',collect);press('jump',()=>{resting=false;if(p.on){p.vy=-12;p.on=false;playFx('jump')}});press('mission',()=>openJournal('goals'));
+press('pick',collect);press('jump',()=>{if(p.on){p.vy=-12;p.on=false;playFx('jump')}});press('mission',()=>openJournal('goals'));
 press('shop',()=>{renderExpansion();renderPets();renderGear();renderSupplies();document.getElementById('supplyMessage').textContent='';petFeedback('');gearFeedback('');const panel=document.getElementById('shopPanel');panel.scrollTop=0;panel.style.display='block'});
 press('help',()=>document.getElementById('helpPanel').style.display='block');
 press('mapBtn',()=>{renderMaps();document.getElementById('mapMessage').textContent='';document.getElementById('mapPanel').style.display='block'});
@@ -1260,8 +1390,7 @@ addEventListener('pagehide',()=>{releaseControls();if(playing)saveGame()});
 function update(dt=1){
  if(!canPlay())return;
  if(sprinting){const block=sprintBlockReason(false);if(block)setSprinting(false,block)}
- if(keys.l||keys.r||keys.j||!nearBench())resting=false;
- const walkingPenalty=(needs.satiety<=10||needs.hydration<=10) ? .72 : 1;
+  const walkingPenalty=(needs.satiety<=10||needs.hydration<=10) ? .72 : 1;
  const actualSpeed=(sprinting?speed*1.72:speed*walkingPenalty)*(1+skillLevels.agility*.03);
  // One velocity determines body orientation and actual movement, even if both controls are pressed.
  const movement=Number(keys.r)-Number(keys.l),previousX=p.x;
@@ -1443,8 +1572,8 @@ function drawCar(q){
 }
 function drawCompanion(){
  if(!activePet)return;
- const X=sx(companion.x),Y=world.ground,cat=activePet==='cat';if(X<-50||X>W+50)return;
- const c=ctx,fur=cat?'#efad58':'#c99059',dark=cat?'#b96b35':'#805031',light=cat?'#fff0d0':'#f8e6cc';
+ const X=sx(companion.x),Y=world.ground,cat=activePet==='cat',raccoon=activePet==='raccoon';if(X<-50||X>W+50)return;
+ const c=ctx,fur=raccoon?'#85939c':cat?'#efad58':'#c99059',dark=raccoon?'#3e4a55':cat?'#b96b35':'#805031',light=raccoon?'#dce4e8':cat?'#fff0d0':'#f8e6cc';
  c.save();c.translate(X,Y);c.scale(cat?.83:1,cat?.83:1);
  const stride=companion.moving?Math.sin(companion.phase)*5:0,bob=companion.moving?Math.abs(Math.sin(companion.phase))*1.6:0;
  function ellipse(x,y,rx,ry,fill){c.fillStyle=fill;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill()}
@@ -1453,12 +1582,15 @@ function drawCompanion(){
  c.save();c.translate(0,-bob);
  leg(-15,-19,-stride,dark);leg(12,-18,stride,dark);
  c.strokeStyle=dark;c.lineWidth=cat?5:7;c.lineCap='round';c.beginPath();c.moveTo(-21,-20);
- if(cat)c.bezierCurveTo(-38,-23,-35,-45,-23,-43+stride*.35);else c.quadraticCurveTo(-34,-23,-37,-34+stride*.6);c.stroke();
+ if(raccoon){c.lineWidth=12;c.quadraticCurveTo(-38,-24,-40,-34);c.stroke();c.strokeStyle='#b8c2c8';c.lineWidth=4;for(let i=0;i<3;i++){c.beginPath();c.moveTo(-26-i*5,-20-i*3);c.lineTo(-29-i*5,-29-i*3);c.stroke()}}else{if(cat)c.bezierCurveTo(-38,-23,-35,-45,-23,-43+stride*.35);else c.quadraticCurveTo(-34,-23,-37,-34+stride*.6);c.stroke()}
  ellipse(-4,-21,23,12,gradient(c,-25,-33,45,25,light,fur));
  ellipse(13,-22,9,11,fur);ellipse(13,-18,6,8,light);
  leg(-11,-18,stride,fur);leg(16,-18,-stride,fur);
  // Distinct heads: pointed ears and whiskers for the cat, rounded muzzle and floppy ear for the dog.
- if(cat){
+ if(raccoon){
+  ellipse(13,-43,6,7,dark);ellipse(28,-43,6,7,dark);ellipse(13,-43,3.8,4,light);ellipse(28,-43,3.8,4,light);
+  ellipse(22,-32,14,12,fur);ellipse(22,-34,11,6,dark);ellipse(17,-34,2,2.4,'#fff');ellipse(28,-34,2,2.4,'#fff');ellipse(17.6,-34,1,1.3,'#18262d');ellipse(28.6,-34,1,1.3,'#18262d');ellipse(29,-27,8,5,light);ellipse(35,-28,3,2.5,'#18262d');
+ }else if(cat){
   c.fillStyle=fur;c.beginPath();c.moveTo(11,-36);c.lineTo(12,-48);c.lineTo(21,-40);c.lineTo(27,-49);c.lineTo(31,-35);c.closePath();c.fill();
   c.fillStyle='#e99b93';c.beginPath();c.moveTo(13,-39);c.lineTo(14,-45);c.lineTo(19,-40);c.closePath();c.fill();
   c.fillStyle='#e99b93';c.beginPath();c.moveTo(23,-39);c.lineTo(27,-45);c.lineTo(29,-38);c.closePath();c.fill();
@@ -1469,7 +1601,7 @@ function drawCompanion(){
   ellipse(20,-33,13,12,fur);ellipse(29,-27,10,7,light);ellipse(13,-33,6,11,dark);ellipse(26,-35,2.1,2.6,'#233440');ellipse(37,-29,4,3,'#263039');
   c.strokeStyle='#734b39';c.lineWidth=1.1;c.beginPath();c.moveTo(31,-23);c.lineTo(36,-24);c.stroke();
  }
- rr(c,10,-22,13,4,2,cat?'#a84eac':'#2777c8');ellipse(20,-17,2.6,3,'#ffd34d');
+ rr(c,10,-22,13,4,2,raccoon?'#d28b36':cat?'#a84eac':'#2777c8');ellipse(20,-17,2.6,3,'#ffd34d');
  c.restore();c.restore();
 }
 function drawPlayer(x,feet){
@@ -1488,8 +1620,15 @@ function drawPlayer(x,feet){
 const miniPlayer=document.getElementById('miniPlayer');let lastMiniPct='';
 function updateMiniMap(){
  const pct=Math.max(2,Math.min(98,(p.x/world.w)*100)).toFixed(2)+'%';
- if(pct===lastMiniPct)return;lastMiniPct=pct;
- miniPlayer.style.left=pct;miniPlayer.style.top='53%';
+ if(pct!==lastMiniPct){lastMiniPct=pct;miniPlayer.style.left=pct;miniPlayer.style.top='53%'}
+ const e=activeWallet281(),pin=document.getElementById('miniWallet');
+ pin.hidden=!e;
+ if(e){
+  const pos=Math.max(2,Math.min(98,walletGoal281(e)/world.w*100)).toFixed(2)+'%';
+  if(pin.style.left!==pos)pin.style.left=pos;
+  const icon=e.picked?'👤':'👛';
+  if(pin.textContent!==icon){pin.textContent=icon;pin.setAttribute('aria-label',e.picked?'Właściciel portfela':'Zgubiony portfel')}
+ }
 }
 function drawHospital(x,w=320,h=248){
  const X=sx(x),g=world.ground,y=g-h;if(X+w+28<0||X>W)return;
@@ -1629,6 +1768,7 @@ function draw(){
  // people and cars
  for(const q of people)drawPerson(q);for(const q of cars)drawCar(q);
  drawCompanion();
+ drawWalletQuest281();
  drawWorldEffects();
  mpDrawPlayers();
  drawPlayer(sx(p.x), p.y+p.h);
@@ -1649,13 +1789,13 @@ function draw(){
 }
 // Persistent world, character skills, pets, quests and apartment.
 function loadExpansion(d){
- loadAddons25(d?.addons25);loadAddons26(d?.addons26);if(!d||typeof d!=='object')return;
+ loadAddons25(d?.addons25);loadAddons26(d?.addons26);loadAddons28(d?.addons28);if(!d||typeof d!=='object')return;
  gameTime=safeNumber(d.clock,0,0,1e12,false);
  for(const id of Object.keys(skillLevels))skillLevels[id]=safeNumber(d.skills?.[id],0,0,10);
  // A migrated character receives exactly one point per completed level, never more.
  let budget=Math.max(0,level-1);for(const id of Object.keys(skillLevels)){skillLevels[id]=Math.min(skillLevels[id],budget);budget-=skillLevels[id]}
  for(const id of Object.keys(petProgress)){const v=d.petProgress?.[id];if(!petOwned[id])continue;petProgress[id].level=safeNumber(v?.level,1,1,10);petProgress[id].xp=safeNumber(v?.xp,0,0,petProgress[id].level*60-1)}
- const h=d.home;if(h?.owned===true){home.owned=true;home.upgraded=h.upgraded===true;for(const id of Object.keys(FURNITURE))home.furniture[id]=h.furniture?.[id]===true;home.count=safeNumber(h.count,0,0,homeCapacity());home.value=safeNumber(h.value,0,0,home.count*500);home.restUntil=safeNumber(h.restUntil,0,0,1e12,false)}
+ const h=d.home;if(h?.owned===true){home.owned=true;home.upgraded=h.upgraded===true;for(const id of Object.keys(FURNITURE))home.furniture[id]=h.furniture?.[id]===true;home.count=safeNumber(h.count,0,0,homeCapacity());home.value=safeNumber(h.value,0,0,home.count*500)}
  const a=d.activity||{};
  activity.bins=safeNumber(a.bins,0);activity.vouchers=safeNumber(a.vouchers,0,0,50);activity.events=safeNumber(a.events,0);
  activity.title=Object.prototype.hasOwnProperty.call(TITLES,a.title)?a.title:'starter';
@@ -1663,13 +1803,13 @@ function loadExpansion(d){
  activity.daily=a.daily&&typeof a.daily==='object'&&!Array.isArray(a.daily)?a.daily:null;activity.weekly=a.weekly&&typeof a.weekly==='object'&&!Array.isArray(a.weekly)?a.weekly:null;
  activity.weather=Object.prototype.hasOwnProperty.call(WEATHER,a.weather)?a.weather:'sun';activity.weatherUntil=safeNumber(a.weatherUntil,gameTime+180000,0,1e12,false);
  activity.nextEvent=safeNumber(a.nextEvent,gameTime+45000,0,1e12,false);
- const e=a.event;if(e&&Object.prototype.hasOwnProperty.call(EVENTS,e.kind)&&Object.prototype.hasOwnProperty.call(MAPS,e.map)&&Number.isFinite(e.until)&&e.until>gameTime&&e.until<=gameTime+120000){activity.event={kind:e.kind,map:e.map,x:safeNumber(e.x,1500,560,world.w-140,false),until:e.until,used:e.used===true,returned:e.returned===true}}
+ const e=a.event;if(e&&Object.prototype.hasOwnProperty.call(EVENTS,e.kind)&&Object.prototype.hasOwnProperty.call(MAPS,e.map)&&Number.isFinite(e.until)&&e.until>gameTime&&e.until<=gameTime+120000){activity.event={kind:e.kind,map:e.map,x:safeNumber(e.x,1500,560,world.w-140,false),until:e.until,used:e.used===true,returned:e.returned===true,picked:e.kind==='wallet'&&e.picked===true}}
  savedPools=d.pools&&typeof d.pools==='object'?d.pools:{};
 }
 function expansionSave(){
  const pools={};
  for(const id of Object.keys(MAPS)){const arr=mapRuntime[id]?.items||savedPools[id];if(Array.isArray(arr))pools[id]=arr.filter(it=>!it.event||validEventItem(id)).map(it=>({x:it.x,t:it.t,taken:!!it.taken,respawnAt:it.respawnAt||0,b:it.b||0,event:!!it.event}))}
- return {clock:gameTime,skills:skillLevels,petProgress,home,activity,pools,addons25:{wardrobe,miniBest},addons26:{bonusLocal,miniRounds,miniHits}};
+ return {clock:gameTime,skills:skillLevels,petProgress,home,activity,pools,addons25:{wardrobe,miniBest},addons26:{bonusLocal,miniRounds,miniHits},addons28};
 }
 function validEventItem(mapId){const e=activity.event;return !!e&&e.until>gameTime&&e.map===mapId&&['festival','match','goldRush'].includes(e.kind)}
 function restorePool(id,fallback){
@@ -1681,7 +1821,7 @@ function restorePool(id,fallback){
 function polishDay(){const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Warsaw',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const f=Object.fromEntries(parts.map(p=>[p.type,p.value]));return f.year+'-'+f.month+'-'+f.day}
 function shiftDay(day,offset){return new Date(Date.parse(day+'T00:00:00Z')+offset*86400000).toISOString().slice(0,10)}
 function periodKey(weekly){const day=polishDay();return weekly?shiftDay(day,-((new Date(day+'T00:00:00Z').getUTCDay()+6)%7)):day}
-const QUESTS={daily:[{id:'collect',name:'Zbierz 30 opakowań',target:30,reward:65},{id:'bin',name:'Przeszukaj 3 śmietniki',target:3,reward:35},{id:'deposit',name:'Oddaj opakowania 3 razy',target:3,reward:40},{id:'depositValue',name:'Uzyskaj 25 monet z kaucjomatu',target:25,reward:40},{id:'miniHit',name:'Traf 5 razy w minigrze',target:5,reward:30}],weekly:[{id:'collect',name:'Zbierz 200 opakowań',target:200,reward:350},{id:'bin',name:'Przeszukaj 20 śmietników',target:20,reward:180},{id:'deposit',name:'Oddaj opakowania 20 razy',target:20,reward:250},{id:'eventUse',name:'Weź udział w 5 wydarzeniach',target:5,reward:180},{id:'miniRound',name:'Ukończ 5 rund minigry',target:5,reward:100}]};
+const QUESTS={daily:[{id:'collect',name:'Zbierz 30 opakowań',target:30,reward:65},{id:'bin',name:'Przeszukaj 3 śmietniki',target:3,reward:35},{id:'deposit',name:'Oddaj opakowania 3 razy',target:3,reward:40},{id:'depositValue',name:'Uzyskaj 25 monet z kaucjomatu',target:25,reward:40},{id:'miniHit',name:'Traf 5 razy w minigrze',target:5,reward:30},{id:'depositCount28',name:'Oddaj 15 opakowań łącznie',target:15,reward:35}],weekly:[{id:'collect',name:'Zbierz 200 opakowań',target:200,reward:350},{id:'bin',name:'Przeszukaj 20 śmietników',target:20,reward:180},{id:'deposit',name:'Oddaj opakowania 20 razy',target:20,reward:250},{id:'eventUse',name:'Weź udział w 5 wydarzeniach',target:5,reward:180},{id:'miniRound',name:'Ukończ 5 rund minigry',target:5,reward:100},{id:'depositCount28',name:'Oddaj 100 opakowań łącznie',target:100,reward:160}]};
 function refreshQuests(){
  for(const kind of ['daily','weekly']){
   const key=periodKey(kind==='weekly'),q=activity[kind];
@@ -1703,8 +1843,8 @@ function openJournal(tab='goals'){
  if(!playing)return;releaseControls();document.getElementById('journalPanel').style.display='block';document.getElementById('journalPanel').scrollTop=0;journalMsg('');showJournal(tab);if(tab==='goals'&&onlineMode)void refreshDailyBonus();
 }
 function showJournal(tab){
- if(bonusBusy||!['goals','skills','home'].includes(tab))return;journalTab=tab;
- for(const id of ['goals','skills','home']){const suffix=id[0].toUpperCase()+id.slice(1);document.getElementById('journal'+suffix).hidden=id!==tab;document.getElementById('journalTab'+suffix).classList.toggle('active',id===tab)}
+ if(bonusBusy||!['goals','skills','album','home'].includes(tab))return;journalTab=tab;
+ for(const id of ['goals','skills','album','home']){const suffix=id[0].toUpperCase()+id.slice(1);document.getElementById('journal'+suffix).hidden=id!==tab;document.getElementById('journalTab'+suffix).classList.toggle('active',id===tab)}
  journalMsg('');renderJournal();if(tab==='goals'&&onlineMode&&!bonusServer)void refreshDailyBonus();
 }
 function skillPoints(){return Math.max(0,level-1-Object.values(skillLevels).reduce((a,b)=>a+b,0))}
@@ -1717,24 +1857,17 @@ function chooseTitle(id){
  activity.title=id;saveGame();ui();journalMsg('Tytuł: '+TITLES[id].name);
 }
 function buyHome(){
- if(!playing||home.owned)return;if(coins<HOME_PRICE){journalMsg('Brakuje '+moneyText(HOME_PRICE-coins)+' monet.');return}
+ if(!allowedReward28()||home.owned)return;if(coins<HOME_PRICE){journalMsg('Brakuje '+moneyText(HOME_PRICE-coins)+' monet.');return}
  coins-=HOME_PRICE;home.owned=true;saveGame();ui();journalMsg('🏠 Mieszkanie kupione! Wróć na Osiedle w okolice kaucjomatu.');
 }
 function upgradeHome(){
- if(!playing||!home.owned||home.upgraded||!homeAccess())return;if(coins<HOME_UPGRADE){journalMsg('Brakuje '+moneyText(HOME_UPGRADE-coins)+' monet.');return}
+ if(!allowedReward28()||!home.owned||home.upgraded)return;if(coins<HOME_UPGRADE){journalMsg('Brakuje '+moneyText(HOME_UPGRADE-coins)+' monet.');return}
  coins-=HOME_UPGRADE;home.upgraded=true;saveGame();ui();journalMsg('✅ Większe mieszkanie i schowek: '+homeCapacity()+' miejsc.');
 }
 function buyFurniture(id){
- if(!home.owned||!homeAccess()||!Object.prototype.hasOwnProperty.call(FURNITURE,id)||home.furniture[id])return;
+ if(!allowedReward28()||!home.owned||!Object.prototype.hasOwnProperty.call(FURNITURE,id)||home.furniture[id])return;
  const f=FURNITURE[id];if(coins<f.price){journalMsg('Brakuje '+moneyText(f.price-coins)+' monet.');return}
  coins-=f.price;home.furniture[id]=true;saveGame();ui();journalMsg('✅ Kupiono: '+f.name);
-}
-function restAtHome(){
- if(!home.owned||!homeAccess())return;
- if(gameTime<home.restUntil){journalMsg('Odpoczynek dostępny za '+Math.ceil((home.restUntil-gameTime)/1000)+' sekund aktywnej gry.');return}
- if(needs.stamina>=99.99){journalMsg('Kondycja jest już pełna.');return}
- const gain=50+(home.upgraded?15:0)+(home.furniture.bed?25:0)+(home.furniture.sofa?10:0);
- needs.stamina=clampNeed(needs.stamina+gain);home.restUntil=gameTime+60000;setSprinting(false);saveGame();ui();journalMsg('🛏️ Odpoczynek w mieszkaniu · kondycja '+needPercent(needs.stamina)+'%.');
 }
 function transferHome(withdraw){
  if(!home.owned||!homeAccess())return;
@@ -1770,23 +1903,26 @@ function renderJournal(){
  refreshQuests();
  if(journalTab==='goals'){
   renderDailyBonus();
-  const e=activity.event,ev=e&&e.until>gameTime?EVENTS[e.kind].name+' · '+Math.ceil((e.until-gameTime)/1000)+' s · '+(e.kind==='sale'?'wszystkie mapy':MAPS[e.map].name)+'<br><small>'+EVENTS[e.kind].description+(e.returned?' Portfel oddany!':'')+'</small>':'Następne wydarzenie za '+Math.max(0,Math.ceil((activity.nextEvent-gameTime)/1000))+' s aktywnej gry.';
+  const e=activity.event,ev=e&&e.until>gameTime?EVENTS[e.kind].name+' · '+Math.ceil((e.until-gameTime)/1000)+' s · '+(e.kind==='sale'?'wszystkie mapy':MAPS[e.map].name)+'<br><small>'+EVENTS[e.kind].description+(e.kind==='wallet'?(e.returned?' Portfel oddany! ✅':e.picked?' Masz portfel — idź do oznaczonego właściciela.':' Etap 1: podnieś portfel.'):'')+'</small>':'Następne wydarzenie za '+Math.max(0,Math.ceil((activity.nextEvent-gameTime)/1000))+' s aktywnej gry.';
   document.getElementById('eventDetails').innerHTML='<div class="petInfo"><b>'+worldTimeText()+'</b><small>'+ev+'</small></div>';
   for(const kind of ['daily','weekly']){const r=activity[kind];document.getElementById(kind+'Quests').innerHTML=QUESTS[kind].map(q=>{const n=r.progress[q.id],claimed=r.claimed[q.id],ready=n>=q.target&&!claimed;return '<div class="row journalRow"><div class="petInfo"><b>'+q.name+'</b><small>'+n+'/'+q.target+' · '+q.reward+' 💰</small><div class="bar"><i style="width:'+100*n/q.target+'%"></i></div></div><button class="buy" '+(ready?'':'disabled')+' onclick="claimQuest(\''+kind+'\',\''+q.id+'\')">'+(claimed?'ODEBRANO':ready?'ODBIERZ':'W TRAKCIE')+'</button></div>'}).join('')}
+  renderDailySet28();
  }else if(journalTab==='skills'){
+  renderCareer28();
   document.getElementById('skillPoints').textContent='Dostępne punkty: '+skillPoints()+' ⭐';
   document.getElementById('skillRows').innerHTML=Object.entries(SKILLS).map(([id,f])=>'<div class="row journalRow"><div class="petInfo"><b>'+f.name+' · '+skillLevels[id]+'/10</b><small>'+f.effect+'</small></div><button class="buy" '+(skillPoints()>0&&skillLevels[id]<10?'':'disabled')+' onclick="investSkill(\''+id+'\')">+ 1</button></div>').join('');
   document.getElementById('titleRows').innerHTML=Object.entries(TITLES).map(([id,t])=>'<div class="row journalRow"><div class="petInfo"><b>'+t.name+'</b><small>'+t.desc+'</small></div><button class="buy" '+(t.test()&&activity.title!==id?'':'disabled')+' onclick="chooseTitle(\''+id+'\')">'+(activity.title===id?'AKTYWNY':t.test()?'WYBIERZ':'🔒')+'</button></div>').join('');
+ }else if(journalTab==='album'){renderAlbum28();
  }else{
-  const access=homeAccess(),owned=home.owned;drawHome();
-  document.getElementById('homeSummary').textContent=owned?(home.upgraded?'Rozbudowane mieszkanie':'Twoje mieszkanie')+' · schowek '+home.count+'/'+homeCapacity()+' · wartość '+moneyText(home.value)+' 💰':'Kup mieszkanie za '+moneyText(HOME_PRICE)+' monet. Schowek na 60 opakowań, regeneracja kondycji i możliwość kupowania mebli.';
-  document.getElementById('homeLocation').textContent=owned?(access?'Jesteś w okolicy mieszkania — możesz korzystać z wyposażenia.':'Wróć na Osiedle, w okolice kaucjomatu, aby wejść do mieszkania.'):'';
-  homeButton('homeBuy',owned?'✅ Posiadasz mieszkanie':'Kup · '+moneyText(HOME_PRICE)+' 💰',owned);
-  homeButton('homeUpgrade',home.upgraded?'✅ Rozbudowano':'Rozbuduj · '+moneyText(HOME_UPGRADE)+' 💰',!owned||!access||home.upgraded);
-  homeButton('homeRest','🛏️ Odpocznij'+(gameTime<home.restUntil?' · '+Math.ceil((home.restUntil-gameTime)/1000)+' s':''),!owned||!access||gameTime<home.restUntil||needs.stamina>=99.99);
+  const access=homeAccess(),owned=home.owned,purchaseReady=allowedReward28();drawHome();
+  document.getElementById('homeBalance').textContent='💰 Saldo: '+moneyText(coins)+' monet';
+  document.getElementById('homeSummary').textContent=owned?(home.upgraded?'Rozbudowane mieszkanie':'Twoje mieszkanie')+' · schowek '+home.count+'/'+homeCapacity()+' · wartość '+moneyText(home.value)+' 💰':'Kup mieszkanie za '+moneyText(HOME_PRICE)+' monet. Schowek na 60 opakowań, możliwość kupowania mebli i ich pasywnych bonusów.';
+  document.getElementById('homeLocation').textContent=owned?(access?'Jesteś w okolicy mieszkania — możesz korzystać ze schowka.':'Meble i rozbudowę możesz kupić tutaj. Aby skorzystać ze schowka, wróć na Osiedle w okolice kaucjomatu.'):'Kup mieszkanie, aby odblokować rozbudowę i meble.';
+  homeButton('homeBuy',owned?'✅ Posiadasz mieszkanie':'🏠 KUP MIESZKANIE · '+moneyText(HOME_PRICE)+' 💰',owned||!purchaseReady);
+  homeButton('homeUpgrade',home.upgraded?'✅ Rozbudowano':'🛠️ ROZBUDUJ · '+moneyText(HOME_UPGRADE)+' 💰',!owned||home.upgraded||!purchaseReady);
   homeButton('homeStore','🎒 Odłóż plecak',!owned||!access||!bag||home.count+bag>homeCapacity());
   homeButton('homeWithdraw','📦 Odbierz rzeczy',!owned||!access||!home.count||home.count+bag>cap);
-  document.getElementById('furnitureRows').innerHTML=Object.entries(FURNITURE).map(([id,f])=>'<div class="row journalRow"><div class="petInfo"><b>'+f.name+'</b><small>'+f.effect+'</small></div><button class="buy" '+(owned&&access&&!home.furniture[id]?'':'disabled')+' onclick="buyFurniture(\''+id+'\')">'+(home.furniture[id]?'✅ KUPIONO':moneyText(f.price)+' 💰')+'</button></div>').join('');
+  document.getElementById('furnitureRows').innerHTML=Object.entries(FURNITURE).map(([id,f])=>'<div class="row journalRow"><div class="petInfo"><b>'+f.name+'</b><small>'+f.effect+'</small></div><button class="buy" '+(owned&&purchaseReady&&!home.furniture[id]?'':'disabled')+' onclick="buyFurniture(\''+id+'\')">'+(home.furniture[id]?'✅ KUPIONO':moneyText(f.price)+' 💰')+'</button></div>').join('');
  }
 }
 function saleActive(){return activity.event?.kind==='sale'&&activity.event.until>gameTime}
@@ -1798,18 +1934,16 @@ function renderExpansion(){
  document.getElementById('profileTitle').textContent='Tytuł: '+TITLES[activity.title].name;
  document.getElementById('discountInfo').textContent=(saleActive()?'🏷️ Promocja −20% · ':'')+(skillLevels.trade?'Handel −'+skillLevels.trade*2+'% · ':'')+(activity.vouchers?'🎟️ Kupony: '+activity.vouchers+' (−50% na kolejny zakup jedzenia lub napoju)':'');
  for(const [id,price] of Object.entries({bag:100,speed:150,range:200,luck:300}))document.getElementById('upgrade_'+id).textContent=moneyText(shopPrice(price))+' 💰';
+ document.getElementById('shopHomeStatus').textContent=home.owned?'Posiadane · meble '+Object.values(home.furniture).filter(Boolean).length+'/'+Object.keys(FURNITURE).length:'Kup mieszkanie · '+moneyText(HOME_PRICE)+' monet';
  renderWorldHud(true);if(document.getElementById('journalPanel').style.display==='block')renderJournal();
 }
 function collectRange(){return range+(activePet==='dog'?8+petProgress.dog.level*2:0)}
 function addPetXP(n){if(!activePet)return;const v=petProgress[activePet];if(v.level>=10)return;v.xp+=n;while(v.level<10&&v.xp>=v.level*60){v.xp-=v.level*60;v.level++}if(v.level===10)v.xp=0}
 let missionCompletedNotice=false;
 function gainPackage(type){
- if(bag>=cap||!types[type])return false;const t=types[type];bag++;haul+=t[1];mission++;profile.collected++;profile.types[type]=(profile.types[type]||0)+1;addXP(t[2]);addPetXP(2+t[3]);questProgress('collect',1);
+ if(bag>=cap||!types[type])return false;const t=types[type];bag++;haul+=t[1];mission++;profile.collected++;profile.types[type]=(profile.types[type]||0)+1;addXP(t[2]);addPetXP(2+t[3]);questProgress('collect',1);rollSticker28();
  if(mission===10){mission=0;coins+=100;profile.missions++;profile.earned+=100;addXP(100);missionCompletedNotice=true}
  return true;
-}
-function nearBench(){
- let nearest=null;for(const x of benchLocations){if(Math.abs(p.x-x)<48&&(nearest===null||Math.abs(p.x-x)<Math.abs(p.x-nearest)))nearest=x}return nearest;
 }
 function binTimes(){return activity.binReady[activeMap]||(activity.binReady[activeMap]=Array(bins.length).fill(0))}
 function clearBin(){binTarget=null;binTaps=0}
@@ -1818,36 +1952,48 @@ function actionTarget(){
  if(binTarget!==null&&(Math.abs(p.x-(bins[binTarget]+17))>54||bag>=cap||binTimes()[binTarget]>gameTime))clearBin();
  const it=targetBottle();if(collectTarget&&it)return {kind:'bottle',item:it};
  if(binTarget!==null)return {kind:'bin',index:binTarget};
- const e=activity.event;if(e?.kind==='wallet'&&e.map===activeMap&&e.until>gameTime&&!e.returned&&Math.abs(p.x-e.x)<52)return {kind:'wallet'};
- const bench=nearBench();if(resting&&bench!==null)return {kind:'bench',x:bench};
- // The nearest target wins, but an empty bench or used bin cannot steal an active bottle.
+ const e=activeWallet281();if(e&&Math.abs(p.x-walletGoal281(e))<52)return {kind:e.picked?'walletReturn':'walletPickup'};
+ // The nearest target wins, but a used bin cannot steal an active bottle.
  let best=it?{kind:'bottle',item:it,d:Math.abs(it.x-p.x)}:null;
  for(let i=0;i<bins.length;i++){const d=Math.abs(p.x-bins[i]-17);if(d>50||bag>=cap)continue;const left=binTimes()[i]-gameTime;if(left>0&&it)continue;if(!best||d<best.d)best={kind:left>0?'cooldown':'bin',index:i,left,d}}
- if(bench!==null&&(!best||Math.abs(p.x-bench)<best.d))best={kind:'bench',x:bench,d:Math.abs(p.x-bench)};
  return best||{kind:bag>=cap?'full':'none'};
 }
 function searchBin(index){
  if(index<0||index>=bins.length||bag>=cap||binTimes()[index]>gameTime||Math.abs(p.x-bins[index]-17)>54)return;
- resting=false;clearCollect();if(binTarget!==index){binTarget=index;binTaps=0}binTaps++;if(binTaps<6){updatePickUI();return}
- clearBin();binTimes()[index]=gameTime+180000;activity.bins++;questProgress('bin',1);addXP(8);
+ clearCollect();if(binTarget!==index){binTarget=index;binTaps=0}binTaps++;if(binTaps<binRequired28()){updatePickUI();return}
+ clearBin();binTimes()[index]=gameTime+180000;activity.bins++;questProgress('bin',1);addXP(8);if(activePet==='raccoon')addPetXP(5);
  const r=Math.random();let msg;
  if(r<.12&&activity.vouchers<50){activity.vouchers++;msg='🎟️ Znaleziono kupon −50% na zapasy!'}
  else if(r<.35){const reward=3+Math.floor(Math.random()*10);coins+=reward;profile.earned+=reward;msg='🗑️ Znaleziono '+reward+' monet!'}
  else{const count=Math.min(cap-bag,1+Math.floor(Math.random()*3));let value=0;for(let i=0;i<count;i++){const t=randomType(activeMap,4);if(gainPackage(t))value+=types[t][1]}msg='🗑️ Znaleziono '+count+' opak. · '+value+' 💰 w plecaku'}
  if(missionCompletedNotice){msg+=' · 🏆 +100 za misję';missionCompletedNotice=false}
- toast(msg);saveGame();ui();updatePickUI();
+ toast(msg+consumeFindNotice28());saveGame();ui();updatePickUI();
 }
 function isNight(){return (gameTime%720000)>=480000}
 function worldTimeText(){return (isNight()?'🌙 Noc':'☀️ Dzień')+' · '+WEATHER[activity.weather]}
 function markEventUsed(){const e=activity.event;if(e&&!e.used&&e.until>gameTime){e.used=true;activity.events++;questProgress('eventUse',1)}}
+function activeWallet281(){
+ const e=activity.event;return e?.kind==='wallet'&&e.map===activeMap&&e.until>gameTime&&!e.returned?e:null;
+}
+function walletOwnerX281(e){return e.x<=world.w/2?e.x+320:e.x-320}
+function walletGoal281(e){return e.picked?walletOwnerX281(e):e.x}
+function pickWallet281(){
+ const e=activeWallet281();if(!canPlay()||!e||e.picked||Math.abs(p.x-e.x)>=52)return;
+ clearCollect();clearBin();e.picked=true;
+ // Allow 90 seconds of active game time to reach the waiting owner.
+ e.until=gameTime+90000;
+ toast('👛 Portfel podniesiony! Idź do oznaczonego właściciela '+(walletOwnerX281(e)>p.x?'→':'←'));
+ saveGame();ui();updatePickUI();updateMiniMap();
+}
 function returnWallet(){
- const e=activity.event;if(!e||e.kind!=='wallet'||e.map!==activeMap||e.returned||e.until<=gameTime||Math.abs(p.x-e.x)>=52)return;
- e.returned=true;markEventUsed();coins+=60;profile.earned+=60;addXP(35);toast('👛 Portfel zwrócony właścicielowi! +60 💰');saveGame();ui();updatePickUI();
+ const e=activeWallet281();if(!canPlay()||!e||!e.picked||Math.abs(p.x-walletOwnerX281(e))>=52)return;
+ clearCollect();clearBin();e.returned=true;markEventUsed();coins+=60;profile.earned+=60;addXP(35);
+ toast('👛 Dziękuję za zwrot portfela! +60 💰 · +35 XP');saveGame();ui();updatePickUI();updateMiniMap();
 }
 function beginEvent(kind){
  if(!Object.prototype.hasOwnProperty.call(EVENTS,kind))return;
  const map=activeMap,x=Math.max(620,Math.min(world.w-360,p.x+(p.x<world.w/2?480:-480)));
- activity.event={kind,map,x,until:gameTime+90000,used:false,returned:false};
+ activity.event={kind,map,x,until:gameTime+90000,used:false,returned:false,picked:false};
  activity.nextEvent=gameTime+240000;
  if(['festival','match','goldRush'].includes(kind)){
   // Temporary event pickups disappear after the event. They never respawn.
@@ -1866,8 +2012,14 @@ let lastWorldHud='',lastWorldTick=-1;
 function renderWorldHud(force=false){
  const e=activity.event,active=e&&e.until>gameTime,seconds=active?Math.ceil((e.until-gameTime)/1000):0;
  let eventText=active?EVENTS[e.kind].name+' · '+seconds+' s':'';
- if(active&&e.kind!=='sale'&&e.map!==activeMap)eventText+=' · '+MAPS[e.map].name;
- if(active&&e.kind!=='sale'&&e.map===activeMap&&!e.returned)eventText+=' · '+(e.x>=p.x?'→':'←')+Math.round(Math.abs(e.x-p.x)/10)*10;
+ if(active&&e.kind==='wallet'){
+  if(e.returned)eventText='👛 Portfel oddany! ✅';
+  else if(e.map!==activeMap)eventText=(e.picked?'👤 Właściciel':'👛 Portfel')+' · wróć: '+MAPS[e.map].name+' · '+seconds+' s';
+  else{const x=walletGoal281(e),dist=Math.abs(x-p.x);eventText=(e.picked?'👤 Właściciel':'👛 Podnieś portfel')+' · '+(dist<52?'TUTAJ':(x>p.x?'→ ':'← ')+Math.round(dist/10)*10)+' · '+seconds+' s'}
+ }else{
+  if(active&&e.kind!=='sale'&&e.map!==activeMap)eventText+=' · '+MAPS[e.map].name;
+  if(active&&e.kind!=='sale'&&e.map===activeMap&&!e.returned)eventText+=' · '+(e.x>=p.x?'→':'←')+Math.round(Math.abs(e.x-p.x)/10)*10;
+ }
  const signature=worldTimeText()+'|'+eventText;if(!force&&signature===lastWorldHud)return;lastWorldHud=signature;
  document.getElementById('worldTime').textContent=worldTimeText();document.getElementById('worldEvent').textContent=eventText;
 }
@@ -1883,10 +2035,8 @@ function drawStreetActivities(){
   rr(ctx,X,g-57,35,43,6,ready?'#25865a':'#627b70');rr(ctx,X-2,g-61,39,9,3,ready?'#17633e':'#425e53');ctx.fillStyle='#fff';ctx.font='16px Arial';ctx.fillText('♻',X+9,g-32);
   ctx.fillStyle=ready?'#bbffb9':'#d9b677';ctx.beginPath();ctx.arc(X+29,g-48,3,0,Math.PI*2);ctx.fill();
  }
- for(const x of benchLocations){const X=sx(x)-37;if(X<-85||X>W+85)continue;ctx.fillStyle='#65472d';ctx.fillRect(X+7,g-45,6,33);ctx.fillRect(X+63,g-45,6,33);rr(ctx,X,g-62,75,20,4,'#9b7045');rr(ctx,X-2,g-43,79,9,3,'#b58b57');ctx.fillStyle='#724c2f';ctx.fillRect(X+4,g-55,67,2)}
  const e=activity.event;
  if(e&&e.map===activeMap&&e.until>gameTime){let X=sx(e.x);if(X>-120&&X<W+120){
-  if(e.kind==='wallet'&&!e.returned){rr(ctx,X-9,g-20,20,14,4,'#945732');rr(ctx,X+2,g-16,9,6,2,'#d2a16a');ctx.fillStyle='#f9eabb';ctx.font='bold 14px Arial';ctx.fillText('👛',X-10,g-26)}
   if(['festival','match','goldRush'].includes(e.kind)){
    if(e.kind==='goldRush'){
     rr(ctx,X-68,g-87,136,68,8,'#956b2c');rr(ctx,X-60,g-80,120,54,7,'#f5cb5b');
@@ -1917,11 +2067,24 @@ function drawWorldEffects(){
 function marker(text,x,y,color='#18374b'){
  const X=sx(x);if(X<-80||X>W+80)return;ctx.save();ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.textBaseline='middle';const w=ctx.measureText(text).width+14;rr(ctx,X-w/2,y-11,w,22,7,color);ctx.fillStyle='#fff';ctx.fillText(text,X,y);ctx.restore();
 }
+function drawWalletQuest281(){
+ const e=activeWallet281();if(!e)return;const x=walletGoal281(e),X=sx(x),g=world.ground;
+ if(X<-95||X>W+95)return;
+ if(e.picked){
+  // Waiting owner is a separate stationary NPC, never an ordinary moving pedestrian.
+  human(ctx,X,g,.92,p.x>=x?1:-1,0,{skin:'#dfa87d',hair:'#392d29',shirt:'#8d49c9',pants:'#293c58',shoes:'#eff5fa',pack:null,cap:false},false);
+  marker('👤 WŁAŚCICIEL PORTFELA',x,g-130,'#603b9e');
+  if(Math.abs(x-p.x)<52)marker('ODDAJ · +60 💰',x,g-153,'#275e43');
+ }else{
+  ctx.save();ctx.fillStyle='#ffd45155';ctx.beginPath();ctx.ellipse(X,g-6,31,9,0,0,Math.PI*2);ctx.fill();
+  rr(ctx,X-11,g-23,24,17,5,'#8e4d27');rr(ctx,X+2,g-18,11,7,3,'#e5af64');ctx.fillStyle='#fff0c1';ctx.beginPath();ctx.arc(X+7,g-14,2,0,Math.PI*2);ctx.fill();ctx.restore();
+  marker('👛 PODNIEŚ PORTFEL',x,g-47,'#946318');
+ }
+}
 function drawActivityMarker(a){
  const g=world.ground;
- if(a.kind==='bin'||a.kind==='cooldown')marker(a.kind==='bin'?'🗑 '+binTaps+'/6':'⏳ '+Math.ceil(a.left/1000)+' s',bins[a.index]+17,g-75);
- else if(a.kind==='bench')marker(resting?'⚡ Odpoczynek':'🪑 Odpocznij',a.x,g-76);
- else if(a.kind==='wallet')marker('👛 Zwróć portfel',activity.event.x,g-43);
+ if(a.kind==='bin'||a.kind==='cooldown')marker(a.kind==='bin'?'🗑 '+binTaps+'/'+binRequired28():'⏳ '+Math.ceil(a.left/1000)+' s',bins[a.index]+17,g-75);
+
  if(activePet==='dog'){
   let rare=null,dist=300+petProgress.dog.level*35;
   for(const it of items)if(!it.taken&&types[it.t][3]>=2&&Math.abs(it.x-p.x)<dist){rare=it;dist=Math.abs(it.x-p.x)}
@@ -2078,22 +2241,22 @@ function freshCloudSnapshot(){
  return {version:GAME_VERSION,coins:0,xp:0,level:1,bag:0,cap:20,range:55,speed:2.65,luck:0,mission:0,haul:0,
  look:{skin:0,hair:0,shirt:0,pants:0,pack:0,capPurchased:false,owned:{jacket:false,shoes:false,propack:false,cap:false}},
  profile:{nick:'Nowy Gracz',collected:0,earned:0,deposits:0,missions:0,totalXP:0,types:Array(8).fill(0)},
- pets:{owned:{dog:false,cat:false},active:null},gloves:{owned:{basic:false,pro:false,legend:false},active:null},
+ pets:{owned:{dog:false,cat:false,raccoon:false},active:null},gloves:{owned:{basic:false,pro:false,legend:false},active:null},
  activeMap:'estate',mapPositions:pos,needs:{stamina:100,satiety:100,hydration:100},
- expansion:{clock:0,skills:{strength:0,stamina:0,luck:0,agility:0,trade:0},petProgress:{dog:{level:1,xp:0},cat:{level:1,xp:0}},
- home:{owned:false,upgraded:false,furniture:{bed:false,sofa:false,closet:false},count:0,value:0,restUntil:0},
+ expansion:{clock:0,skills:{strength:0,stamina:0,luck:0,agility:0,trade:0},petProgress:{dog:{level:1,xp:0},cat:{level:1,xp:0},raccoon:{level:1,xp:0}},
+ home:{owned:false,upgraded:false,furniture:{bed:false,sofa:false,closet:false},count:0,value:0},
  activity:{bins:0,vouchers:0,events:0,title:'starter',binReady:{},daily:null,weekly:null,weather:'sun',weatherUntil:180000,event:null,nextEvent:45000},pools:{}}};
 }
 function applyCloudSnapshot(d){
  if(!validCloudSnapshot(d))throw Error('INVALID_CLOUD_SAVE');
  // Reset mutable subsystems so the new account cannot inherit local guest data.
- resetAddons25();loadAddons26(null);bonusServer=null;const fresh=freshCloudSnapshot();look=fresh.look;profile=fresh.profile;activeMap='estate';activePet=null;activeGlove=null;
+ resetAddons25();loadAddons26(null);loadAddons28(null);bonusServer=null;const fresh=freshCloudSnapshot();look=fresh.look;profile=fresh.profile;activeMap='estate';activePet=null;activeGlove=null;
  Object.assign(mapPositions,fresh.mapPositions);Object.assign(petOwned,fresh.pets.owned);Object.assign(gloveOwned,fresh.gloves.owned);
  Object.assign(needs,fresh.needs);Object.assign(skillLevels,fresh.expansion.skills);
  for(const id of Object.keys(petProgress))Object.assign(petProgress[id],fresh.expansion.petProgress[id]);
  Object.assign(home,fresh.expansion.home);Object.assign(activity,fresh.expansion.activity);
  gameTime=0;savedPools={};for(const id of Object.keys(mapRuntime))delete mapRuntime[id];
- clearCollect();clearBin();resting=false;sprinting=false;praiseUntil=0;missionCompletedNotice=false;
+ clearCollect();clearBin();sprinting=false;praiseUntil=0;missionCompletedNotice=false;
  if(!loadGame(d))throw Error('INVALID_CLOUD_SAVE');
  activateMap(activeMap);p.y=world.ground-p.h;p.vx=0;p.vy=0;p.on=true;p.dir=1;p.walkPhase=0;
  companion.x=Math.max(28,p.x-65);companion.dir=1;companion.phase=0;companion.moving=false;
