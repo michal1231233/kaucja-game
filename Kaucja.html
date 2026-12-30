@@ -2,13 +2,14 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>KAUCJA Game — Bottle Hunter</title>
 <meta name="theme-color" content="#073b1e">
 <meta name="application-name" content="Kaucja Game">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="manifest" href="./kaucja-manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Kaucja Game">
+<link rel="manifest" href="./kaucja-manifest.webmanifest?v=300">
 <link rel="icon" type="image/png" sizes="192x192" href="./kaucja-icon-192.png">
 <link rel="apple-touch-icon" href="./kaucja-icon-192.png">
 
@@ -365,6 +366,21 @@ html,body,#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-ca
 #homeBuy,#homeUpgrade{min-height:48px}
 .mapCanvas .walletMarker{position:absolute;display:grid;place-items:center;top:3%;transform:translateX(-50%);width:18px;height:18px;border-radius:50%;background:#ffe27d;color:#29394a;box-shadow:0 0 0 1px #754b20,0 1px 5px #0006;font-size:12px;z-index:6}
 .mapCanvas .walletMarker[hidden]{display:none}
+
+/* 3.0: compact, responsive additions. */
+.modelPicker{display:grid;grid-template-columns:1fr 1fr;gap:8px;clear:both;margin:12px 0}
+.modelPicker button{min-height:44px;background:#304b63;border:1px solid #6b8190;color:#e3f5ff}.modelPicker button.active{background:#17664f;border:2px solid #74dfb4}
+#mapChatBtn{pointer-events:auto;font-size:10px;padding:5px 8px;min-height:32px;margin-top:3px}#sharedStatus{display:block;color:#b9ffcf;font-size:10px}
+#sharedStatus:empty,#mapChatBtn[hidden],#pwaRefresh[hidden]{display:none!important}
+#mapChatPanel{inset:10% 7% auto;max-height:80%;max-width:470px;margin-inline:auto;box-shadow:0 12px 40px #000b}
+#mapChatForm{display:grid;gap:8px;clear:both}#mapChatForm input{width:100%;padding:12px;border:1px solid #7295a7;border-radius:10px;color:#fff;background:#142b40}#mapChatForm button{min-height:44px}
+#mapChatFeedback{font-size:13px;color:#ace4d1}#pwaRefresh{display:block;width:100%;margin-top:7px;min-height:36px;border:1px solid #688475;border-radius:10px;background:#163929;color:#e5fae7;font-weight:800;font-size:12px}
+.mapChoice[data-zone="harbor"] .mapThumb{background:#b3e4ed}.mapChoice[data-zone="resort"] .mapThumb{background:#ffe5a0}.mapChoice[data-zone="capital"] .mapThumb{background:#e5c6ff}
+#miniMap[data-map="harbor"] .mapCanvas{background:linear-gradient(#afe9fb 0 35%,#4bb7c8 35% 70%,#a2bfc2 70%)}#miniMap[data-map="harbor"] .mapB1,#miniMap[data-map="harbor"] .mapB2,#miniMap[data-map="harbor"] .mapB3{background:#347f91}
+#miniMap[data-map="resort"] .mapCanvas{background:linear-gradient(#b1edfa 0 35%,#79d7d0 35% 70%,#eac890 70%)}#miniMap[data-map="resort"] .mapB1,#miniMap[data-map="resort"] .mapB2,#miniMap[data-map="resort"] .mapB3{background:#e18b60}
+#miniMap[data-map="capital"] .mapCanvas{background:linear-gradient(#d5d9fa 0 35%,#b1b8df 35% 70%,#96a5b8 70%)}#miniMap[data-map="capital"] .mapB1,#miniMap[data-map="capital"] .mapB2,#miniMap[data-map="capital"] .mapB3{background:#7866a7}
+#pick:disabled{opacity:.68}
+@supports(padding:max(0px)){#topStatus{top:max(8px,env(safe-area-inset-top))}#start{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body>
@@ -403,8 +419,9 @@ html,body,#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-ca
     </section>
     <label class="musicOption"><input id="startMusic" type="checkbox" checked> 🎵 Muzyka w tle</label>
     <button type="button" id="pwaInstall" hidden><img src="./kaucja-icon-192.png" alt=""> ZAINSTALUJ NA TELEFONIE</button>
+    <button id="pwaRefresh" type="button" hidden>↻ SPRAWDŹ AKTUALIZACJĘ</button>
     <p id="pwaInstallHint" role="status" aria-live="polite" hidden></p>
-    <div class="version">PROTOTYP 2.8.2 · MIESZKANIE I PORTFEL</div>
+    <div class="version">PROTOTYP 3.0.0 · WSPÓLNY ŚWIAT</div>
   </div>
 </div>
 
@@ -427,7 +444,7 @@ html,body,#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-ca
     <div class="needMeter" id="satietyMeter" role="progressbar" aria-label="Sytość" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div class="needLabel"><span>🍎 Sytość</span><b id="satietyValue">100%</b></div><div class="needTrack"><i id="satietyFill"></i></div></div>
     <div class="needMeter" id="hydrationMeter" role="progressbar" aria-label="Nawodnienie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div class="needLabel"><span>💧 Nawodn.</span><b id="hydrationValue">100%</b></div><div class="needTrack"><i id="hydrationFill"></i></div></div>
   </div>
-  <div id="worldInfo" class="card"><span id="worldTime">☀️ Dzień</span><span id="worldEvent"></span><span id="cloudHud" aria-live="polite"></span><span id="mpHud" aria-live="polite"></span></div>
+  <div id="worldInfo" class="card"><span id="worldTime">☀️ Dzień</span><span id="worldEvent"></span><span id="cloudHud" aria-live="polite"></span><span id="mpHud" aria-live="polite"></span><span id="sharedStatus" role="status"></span><button id="mapChatBtn" type="button" class="buy" hidden>💬 CZAT MAPY</button></div>
   <div id="hint" class="card">Podejdź bliżej i naciśnij ZBIERZ</div>
 
   <div id="controls">
@@ -443,6 +460,12 @@ html,body,#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-ca
   </div>
 </div>
 
+<div id="mapChatPanel" class="panel">
+<button class="close" type="button" onclick="closePanel('mapChatPanel')">ZAMKNIJ</button>
+<h2>💬 Czat mapy</h2><p class="journalIntro">Wiadomość pojawi się nad Twoją postacią na 8 sekund i będzie widoczna dla graczy w pobliżu. Nie udostępniaj danych osobowych.</p>
+<form id="mapChatForm"><label for="mapChatText">Wiadomość (100 znaków)</label><input id="mapChatText" maxlength="100" placeholder="Napisz coś…" autocomplete="off" required><button id="mapChatSend" class="buy" type="submit">WYŚLIJ</button></form>
+<p id="mapChatFeedback" role="status" aria-live="polite"></p>
+</div>
 <div id="shopPanel" class="panel">
 <button class="close" onclick="closePanel('shopPanel')">ZAMKNIJ</button>
 <h2>🛒 Sklep</h2>
@@ -461,7 +484,7 @@ html,body,#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-ca
 <div class="row"><span>🎒 Plecak +10</span><button id="upgrade_bag" class="buy" onclick="buy('bag')">100 💰</button></div>
 <div class="row"><span>👟 Szybszy ruch</span><button id="upgrade_speed" class="buy" onclick="buy('speed')">150 💰</button></div>
 <div class="row"><span>🧲 Zasięg zbierania +25</span><button id="upgrade_range" class="buy" onclick="buy('range')">200 💰</button></div>
-<div class="row"><span>🍀 Szansa na rzadkie +10%</span><button id="upgrade_luck" class="buy" onclick="buy('luck')">300 💰</button></div>
+<div class="row"><span>🍀 Szansa na rzadkie +10%<br><small>Lokalnie i w prywatnym łupie</small></span><button id="upgrade_luck" class="buy" onclick="buy('luck')">300 💰</button></div>
 <section class="gearSection" aria-labelledby="gearHeading">
  <h3 id="gearHeading">🧤 Wyposażenie — rękawice</h3>
  <p class="petIntro">Rękawice skracają zbieranie. Możesz założyć tylko jedną parę. Liczbę kliknięć zaokrąglamy w dół (minimum 1).</p>
@@ -531,12 +554,13 @@ html,body,#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-ca
       <input id="nickInput" maxlength="16" placeholder="Wpisz nick" style="flex:1;padding:11px;border-radius:10px;border:1px solid #64748b;background:#172033;color:#fff">
       <button class="buy" onclick="saveNick()">ZAPISZ</button>
     </div>
-    <div><b>Poziom <span id="profileLevel">1</span></b> • <span id="profileXP">0 / 100 XP</span></div>
+    <div><b>Poziom <span id="profileLevel">1</span></b> • <span id="profileXP">0 / 512 XP</span></div>
     <div class="bar" style="margin-top:7px"><i id="profileXPBar"></i></div>
   </div>
 </div>
 
 <p id="profileTitle">Tytuł: Początkujący</p><div class="homeActions"><button class="buy" onclick="closePanel('profilePanel');openJournal('skills')">⭐ Umiejętności i tytuły</button><button class="buy" onclick="closePanel('profilePanel');openJournal('home')">🏠 MIESZKANIE</button></div>
+<div class="row"><span>Model postaci</span><b id="profileModel">Mężczyzna</b><button class="buy" onclick="closePanel('profilePanel');document.getElementById('charPanel').style.display='block';drawCreator()">ZMIEŃ</button></div>
 <h3>📊 Statystyki</h3>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
   <div class="row"><span>🍾 Zebrane</span><b id="statCollected">0</b></div>
@@ -559,7 +583,7 @@ html,body,#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-ca
 
 <div id="charPanel" class="panel">
 <button class="close" onclick="closePanel('charPanel')">ZAMKNIJ</button>
-<h2>🧍 Kreator postaci</h2>
+<h2>🧍 Kreator postaci</h2><div class="modelPicker" role="group" aria-label="Model postaci"><button id="modelMale" type="button" class="buy" onclick="chooseModel('male')">👨 MĘŻCZYZNA</button><button id="modelFemale" type="button" class="buy" onclick="chooseModel('female')">👩 KOBIETA</button></div>
 <div style="display:grid;grid-template-columns:180px 1fr;gap:18px;align-items:start">
   <div>
     <div id="creatorPreview" style="height:280px;border-radius:22px;background:linear-gradient(180deg,#7dd3fc,#dbeafe 65%,#86c77a);position:relative;overflow:hidden;border:2px solid #475569">
@@ -570,7 +594,8 @@ html,body,#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-ca
   </div>
   <div>
     <div class="row"><span>👤 Kolor skóry</span><button class="buy" onclick="cycleLook('skin')">ZMIEŃ</button></div>
-    <div class="row"><span>💇 Fryzura</span><button class="buy" onclick="cycleLook('hair')">ZMIEŃ</button></div>
+    <div class="row"><span>💇 Kolor włosów</span><button class="buy" onclick="cycleLook('hair')">ZMIEŃ</button></div>
+    <div class="row"><span>💇 Fryzura <small id="hairStyleName">Krótka</small></span><button class="buy" onclick="cycleLook('hairStyle')">ZMIEŃ</button></div>
     <div class="row"><span>👕 Ubranie</span><button class="buy" onclick="cycleLook('shirt')">ZMIEŃ</button></div>
     <div class="row"><span>👖 Spodnie</span><button class="buy" onclick="cycleLook('pants')">ZMIEŃ</button></div>
     <div class="row"><span>🎒 Plecak</span><button class="buy" onclick="cycleLook('pack')">ZMIEŃ</button></div>
@@ -593,21 +618,24 @@ html,body,#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-ca
 <button id="mapChoicePark" class="mapChoice locked" data-zone="park" onclick="chooseMap('park')"><span class="mapThumb">🌳</span><span class="mapText"><b>Park</b><small>Poprzednie + 🍾 szkło 3 🪙</small></span><span id="mapStatePark" class="mapState">🔒 POZIOM 5</span></button>
 <button id="mapChoiceIndustrial" class="mapChoice locked" data-zone="industrial" onclick="chooseMap('industrial')"><span class="mapThumb">🏭</span><span class="mapText"><b>Strefa przemysłowa</b><small>Poprzednie + 🧃 duża butelka 5 🪙</small></span><span id="mapStateIndustrial" class="mapState">🔒 POZIOM 10</span></button>
 <button id="mapChoiceCenter" class="mapChoice locked" data-zone="center" onclick="chooseMap('center')"><span class="mapThumb">🏙️</span><span class="mapText"><b>Centrum</b><small>Wszystkie + ✨ złota puszka 12 🪙, 💎 kryształowa 100 🪙, 👑 legendarna 500 🪙 (od poziomu 20)</small></span><span id="mapStateCenter" class="mapState">🔒 POZIOM 15</span></button>
+<button id="mapChoiceHarbor" class="mapChoice locked" data-zone="harbor" onclick="chooseMap('harbor')"><span class="mapThumb">⚓</span><span class="mapText"><b>Port i marina</b><small>Nabrzeże, statki i więcej złotych opakowań</small></span><span id="mapStateHarbor" class="mapState">🔒 POZIOM 25</span></button>
+<button id="mapChoiceResort" class="mapChoice locked" data-zone="resort" onclick="chooseMap('resort')"><span class="mapThumb">🏖️</span><span class="mapText"><b>Kurort nadmorski</b><small>Hotele, palmy i większa szansa na rzadkie butelki</small></span><span id="mapStateResort" class="mapState">🔒 POZIOM 40</span></button>
+<button id="mapChoiceCapital" class="mapChoice locked" data-zone="capital" onclick="chooseMap('capital')"><span class="mapThumb">🌆</span><span class="mapText"><b>Metropolia</b><small>Drapacze chmur i najwyższa szansa na legendarne opakowania</small></span><span id="mapStateCapital" class="mapState">🔒 POZIOM 60</span></button>
 <p id="mapMessage" role="status" aria-live="polite"></p>
 </div>
 
 <div id="helpPanel" class="panel">
 <button class="close" onclick="closePanel('helpPanel')">ZAMKNIJ</button>
 <h2>❔ Jak grać?</h2>
-<p>Odkrywaj kolejne mapy w menu MAPA. Osiedle dostępne od początku, Park od poziomu 5, Strefa przemysłowa od 10, Centrum od 15. Na każdej następnej mapie pojawia się nowy, cenniejszy rodzaj opakowania. Kaucjomat jest przy wejściu na każdą mapę.</p>
+<p>Odkrywaj kolejne mapy w menu MAPA. Osiedle dostępne od początku, Park od poziomu 5, Strefa przemysłowa od 10, Centrum od 15, Port i marina od 25, Kurort od 40, Metropolia od 60. Maksymalny poziom 100. Awans jest teraz znacznie wolniejszy: każdy kolejny poziom wymaga więcej XP. Na każdej następnej mapie pojawia się nowy, cenniejszy rodzaj opakowania. Kaucjomat jest przy wejściu na każdą mapę.</p>
 <p>🎒 Gdy plecak jest pełny, wróć do zielonego <b>KAUCJOMATU</b>.</p>
 <p>💰 Każde opakowanie ma własną wartość. Im więcej jest warte, tym więcej razy trzeba nacisnąć ZBIERZ: 2, 5, 8, 12, 20, 35 lub 60 (przed bonusami). Licznik nad opakowaniem i na przycisku pokazuje postęp. Odejście poza zasięg zeruje rozpoczęte zbieranie.</p>
 <p>♻️ Zebrane przedmioty pojawiają się ponownie w innych miejscach po około 45 sekundach gry. Za każde 10 ukończonych zbiórek dostajesz premię za misję.</p>
 <p>🧤 Kup rękawice w sklepie, aby zbierać szybciej: zwykłe −10%, profesjonalne −25%, legendarne −50%. Bonusy się nie sumują. Zmiana rękawic zeruje rozpoczęte zbieranie.</p>
 <p>⚡ Sprint zużywa kondycję. Zatrzymaj się lub chodź, aby ją odzyskać. Przy niskiej sytości lub nawodnieniu bieg jest niedostępny, ale nadal możesz chodzić i zbierać.</p>
 <p>🍎 Jedzenie i napoje kupisz na górze sklepu. Wskaźniki pokazują zapas: 100% oznacza pełną sytość, pełne nawodnienie i pełną kondycję.</p>
-<p>💾 Monety, plecak, XP, poziom, zakupy i stan postaci zapisują się automatycznie w tej przeglądarce. Wersja 2.8.2 zachowuje postęp z 2.8 i wcześniejszych wersji. Po podłączeniu bazy możesz też założyć konto online, wczytać zapis z innego urządzenia lub skopiować zapis lokalny do nowego konta. W profilu znajdziesz przycisk ZAPISZ TERAZ, stan synchronizacji i przełącznik muzyki. Potrzeby nie zmniejszają się w menu ani po zamknięciu gry.</p>
-<p>👥 Multiplayer Alpha: zaloguj się i graj online. Na tej samej mapie zobaczysz innych aktywnych graczy, ich nicki i poziomy. Licznik dotyczy tylko tej mapy. Tryb lokalny działa bez multiplayera. Każdy nadal ma własne butelki, zadania i ekonomię.</p>
+<p>💾 Monety, plecak, XP, poziom, zakupy i stan postaci zapisują się automatycznie w tej przeglądarce. Wersja 3.0 zachowuje postęp z 2.8 i wcześniejszych wersji. Po podłączeniu bazy możesz też założyć konto online, wczytać zapis z innego urządzenia lub skopiować zapis lokalny do nowego konta. W profilu znajdziesz przycisk ZAPISZ TERAZ, stan synchronizacji i przełącznik muzyki. Potrzeby nie zmniejszają się w menu ani po zamknięciu gry.</p>
+<p>👥 Multiplayer Alpha: zaloguj się i graj online. Na tej samej mapie zobaczysz innych aktywnych graczy, ich nicki i poziomy. Licznik dotyczy tylko tej mapy. Tryb lokalny działa bez multiplayera. Butelki leżące na ulicy są wspólne: wygrywa pierwsza zakończona i potwierdzona zbiórka. Śmietniki i prywatne zadania pozostają indywidualne. Szczęście wpływa na prywatny łup, ale nie zmienia wspólnej puli. W trybie online wydarzenia z dodatkowymi prywatnymi butelkami zastąpiono portfelem i promocją. Czat mapy pojawia się nad głową na 8 sekund.</p>
 <p>📲 Zainstaluj Kaucję z ekranu startowego lub menu Chrome. Aplikacja po pierwszym pełnym pobraniu działa lokalnie także bez internetu. Konto, ranking, multiplayer i czat wymagają połączenia.</p>
 <p>🎯 Podejdź do kaucjomatu i dotknij MINI GRA. Trafiaj butelkami w ruchomy otwór, buduj serię i pobijaj rekord.</p>
 <p>👥 W profilu online znajdziesz znajomych i prywatny czat. Dodaj znajomego jego kodem.</p>
@@ -700,9 +728,12 @@ const MAPS={
  estate:{name:'Osiedle',mini:'OSIEDLE',suffix:'Estate',minLevel:1,weights:[70,30,0,0,0,0,0,.12],sky:['#62c9fb','#d9f6ff','#82c96f'],people:4,cars:3},
  park:{name:'Park',mini:'PARK',suffix:'Park',minLevel:5,weights:[50,30,20,0,0,0,0,.16],sky:['#77d4ed','#e6fbf3','#a7d57a'],people:5,cars:0},
  industrial:{name:'Strefa przemysłowa',mini:'STREFA PRZEM.',suffix:'Industrial',minLevel:10,weights:[40,28,22,10,0,0,0,.20],sky:['#8ec9e8','#e5edf1','#b8b39a'],people:4,cars:3},
- center:{name:'Centrum',mini:'CENTRUM',suffix:'Center',minLevel:15,weights:[34,28,23,12,3,.18,.025,.25],sky:['#76baff','#d6e8ff','#b8d1d9'],people:6,cars:4}
+ center:{name:'Centrum',mini:'CENTRUM',suffix:'Center',minLevel:15,weights:[34,28,23,12,3,.18,.025,.25],sky:['#76baff','#d6e8ff','#b8d1d9'],people:6,cars:4},
+ harbor:{name:'Port i marina',mini:'PORT',suffix:'Harbor',minLevel:25,weights:[24,25,24,18,8,.50,.08,.45],sky:['#69c8f4','#d8f6fa','#86c5ce'],people:5,cars:2},
+ resort:{name:'Kurort nadmorski',mini:'KURORT',suffix:'Resort',minLevel:40,weights:[20,20,24,22,12,1,.15,.65],sky:['#49c8f1','#f5fbdb','#e5c785'],people:7,cars:1},
+ capital:{name:'Metropolia',mini:'METROPOLIA',suffix:'Capital',minLevel:60,weights:[14,16,24,26,17,1.8,.35,.9],sky:['#93b7f4','#efe5ff','#b8bad3'],people:8,cars:4}
 };
-let activeMap='estate';const mapPositions={estate:390,park:390,industrial:390,center:390};
+let activeMap='estate';const mapPositions=Object.fromEntries(Object.keys(MAPS).map(id=>[id,390]));
 const p={x:390,y:420,w:42,h:108,vy:0,vx:0,on:false,dir:1,walkPhase:0};
 let sprinting=false;
 // Fictional game resources: full = 100, empty = 0. No offline depletion or game-over.
@@ -710,8 +741,11 @@ const needs={stamina:100,satiety:100,hydration:100};let needsSaveAge=0;
 const SUPPLIES={water:{name:'Woda',price:6,satiety:0,hydration:25,button:'supplyWater'},apple:{name:'Jabłko',price:8,satiety:15,hydration:0,button:'supplyApple'},sandwich:{name:'Kanapka',price:15,satiety:35,hydration:0,button:'supplySandwich'},juice:{name:'Sok',price:12,satiety:8,hydration:22,button:'supplyJuice'}};
 const SPRINT_DRAIN_PER_SEC=100/15;
 resize();
+const MAX_LEVEL=100;
+function xpNeeded(lv){return 350+150*lv+12*lv*lv}
+function xpPercent(){return level>=MAX_LEVEL?100:Math.min(100,xp/xpNeeded(level)*100)}
 let cam=0,coins=0,xp=0,level=1,bag=0,cap=20,range=55,speed=2.65,luck=0,mission=0,haul=0,playing=false;
-let look={skin:0,hair:0,shirt:0,pants:0,pack:0,capPurchased:false,owned:{jacket:false,shoes:false,propack:false,cap:false}};
+let look={model:'male',hairStyle:0,skin:0,hair:0,shirt:0,pants:0,pack:0,capPurchased:false,owned:{jacket:false,shoes:false,propack:false,cap:false}};
 let profile={nick:'Nowy Gracz',collected:0,earned:0,deposits:0,missions:0,totalXP:0,types:[0,0,0,0,0,0,0,0]};
 function applyProfile(data){
  if(!data||typeof data!=='object'||Array.isArray(data))return;
@@ -721,6 +755,7 @@ function applyProfile(data){
 }
 function applyLook(data,version){
  if(!data||typeof data!=='object'||Array.isArray(data))return;
+ look.model=data.model==='female'?'female':'male';look.hairStyle=safeNumber(data.hairStyle,0,0,3);
  for(const key of ['skin','hair','shirt','pants','pack'])look[key]=safeNumber(data[key],0,0,3);
  for(const key of ['jacket','shoes','propack','cap'])look.owned[key]=data.owned?.[key]===true;
  // Older saves used the same flag for ownership and equipment; retain already worn caps.
@@ -782,16 +817,16 @@ function loadAddons26(d){
 }
 // 2.8 extensions: optional in the v24 cloud snapshot, independent of bag value.
 const COLLECTIBLES28=[
- {id:'leaf',icon:'🍃',name:'Zielony listek',tier:'Pospolity',color:'#b5db9d',weight:.045,maps:['estate','park','industrial','center']},
- {id:'cap',icon:'🔴',name:'Kapsel retro',tier:'Niepospolity',color:'#64e0b0',weight:.025,maps:['estate','park','industrial','center']},
+ {id:'leaf',icon:'🍃',name:'Zielony listek',tier:'Pospolity',color:'#b5db9d',weight:.045,maps:Object.keys(MAPS)},
+ {id:'cap',icon:'🔴',name:'Kapsel retro',tier:'Niepospolity',color:'#64e0b0',weight:.025,maps:Object.keys(MAPS)},
  {id:'estate',icon:'🏡',name:'Znaczek osiedla',tier:'Rzadki',color:'#82cfff',weight:.012,maps:['estate']},
  {id:'park',icon:'🌼',name:'Kwiat parkowy',tier:'Rzadki',color:'#82cfff',weight:.012,maps:['park']},
  {id:'gear',icon:'⚙️',name:'Trybik fabryczny',tier:'Rzadki',color:'#82cfff',weight:.012,maps:['industrial']},
  {id:'city',icon:'🌆',name:'Neon miasta',tier:'Rzadki',color:'#82cfff',weight:.012,maps:['center']},
- {id:'crystal',icon:'💠',name:'Kryształ recyklingu',tier:'Epicki',color:'#d5a5ff',weight:.003,maps:['estate','park','industrial','center']},
+ {id:'crystal',icon:'💠',name:'Kryształ recyklingu',tier:'Epicki',color:'#d5a5ff',weight:.003,maps:Object.keys(MAPS)},
  {id:'crown',icon:'👑',name:'Korona odzysku',tier:'Legendarny',color:'#ffd369',weight:.001,maps:['center']}
 ];
-const MILESTONES28=[{lv:3,name:'Początkujący',reward:75},{lv:5,name:'Zbieracz',reward:150},{lv:10,name:'Specjalista',reward:300},{lv:15,name:'Ekspert',reward:500},{lv:20,name:'Mistrz',reward:850},{lv:30,name:'Król recyklingu',reward:1500}];
+const MILESTONES28=[{lv:3,name:'Początkujący',reward:75},{lv:5,name:'Zbieracz',reward:150},{lv:10,name:'Specjalista',reward:300},{lv:15,name:'Ekspert',reward:500},{lv:20,name:'Mistrz',reward:850},{lv:25,name:'Morski odkrywca',reward:1100},{lv:30,name:'Król recyklingu',reward:1500},{lv:40,name:'Łowca kurortu',reward:2200},{lv:50,name:'Wielki mistrz',reward:3000},{lv:60,name:'Odkrywca metropolii',reward:4500},{lv:75,name:'Elita odzysku',reward:6500},{lv:90,name:'Legenda miasta',reward:9000},{lv:100,name:'Mistrz Kaucji',reward:15000}];
 const ALBUM_REWARDS28=[{count:2,reward:80},{count:4,reward:220},{count:6,reward:500},{count:8,reward:1200}];
 let addons28={stickers:{},milestones:{},albumRewards:{},fetchReady:0},findNotice28='';
 function loadAddons28(d){
@@ -843,7 +878,7 @@ function renderAlbum28(){
  document.getElementById('albumSummary28').innerHTML='<b>Odkryto '+n+' / '+COLLECTIBLES28.length+'</b><div class="bar"><i style="width:'+100*n/COLLECTIBLES28.length+'%"></i></div>';
  document.getElementById('albumGrid28').innerHTML=COLLECTIBLES28.map(a=>{
   const count=addons28.stickers[a.id]||0;
-  return '<div class="albumCard '+(count?'found':'unfound')+'" style="--rarity:'+a.color+'"><span class="albumIcon">'+(count?a.icon:'🔒')+'</span><span class="albumTier">'+a.tier+'</span><b>'+a.name+'</b><small>'+(a.maps.length===4?'Każda mapa':MAPS[a.maps[0]].name)+'</small><small>Szansa bazowa: '+(a.weight*100).toLocaleString('pl-PL',{maximumFractionDigits:2})+'% / zbiórkę</small><small>'+(count?'Znaleziono: '+count:'Nieodkryty')+'</small></div>';
+  return '<div class="albumCard '+(count?'found':'unfound')+'" style="--rarity:'+a.color+'"><span class="albumIcon">'+(count?a.icon:'🔒')+'</span><span class="albumTier">'+a.tier+'</span><b>'+a.name+'</b><small>'+(a.maps.length===Object.keys(MAPS).length?'Każda mapa':MAPS[a.maps[0]].name)+'</small><small>Szansa bazowa: '+(a.weight*100).toLocaleString('pl-PL',{maximumFractionDigits:2})+'% / zbiórkę</small><small>'+(count?'Znaleziono: '+count:'Nieodkryty')+'</small></div>';
  }).join('');
  document.getElementById('albumRewards28').innerHTML=ALBUM_REWARDS28.map(a=>{
   const claimed=addons28.albumRewards[a.count],ready=n>=a.count&&!claimed&&allowedReward28();
@@ -862,6 +897,7 @@ function renderDailySet28(){
 }
 function binRequired28(){return activePet==='raccoon'?(petProgress.raccoon.level>=10?3:petProgress.raccoon.level>=5?4:5):6}
 function petFetch28(){
+ if(onlineMode)return '';
  if(activePet!=='dog'||petProgress.dog.level<3||bag>=cap||gameTime<addons28.fetchReady)return '';
  let target=null,dist=collectRange()+20;
  for(const it of items){const d=Math.abs(it.x-p.x);if(!it.taken&&!it.event&&it.t<=1&&d<dist){dist=d;target=it}}
@@ -925,7 +961,7 @@ function chooseWardrobe(id){
 let savedPools={};
 const HOME_PRICE=8000,HOME_UPGRADE=4000;
 const FURNITURE={bed:{name:'Wygodne łóżko',price:1200,effect:'Automatyczna regeneracja kondycji +10%'},sofa:{name:'Kanapa',price:700,effect:'Automatyczna regeneracja kondycji +5%'},closet:{name:'Szafa',price:900,effect:'Schowek +40 miejsc'}};
-const SKILLS={strength:{name:'💪 Siła',effect:'−4% kliknięć / poziom'},stamina:{name:'⚡ Kondycja',effect:'−4% zużycia kondycji / poziom'},luck:{name:'🍀 Szczęście',effect:'+5% szansy na rzadkie / poziom'},agility:{name:'👟 Zwinność',effect:'+3% szybkości / poziom'},trade:{name:'🤝 Handel',effect:'−2% cen zapasów, ulepszeń i rękawic / poziom'}};
+const SKILLS={strength:{name:'💪 Siła',effect:'−4% kliknięć / poziom'},stamina:{name:'⚡ Kondycja',effect:'−4% zużycia kondycji / poziom'},luck:{name:'🍀 Szczęście',effect:'+5% szansy na rzadkie lokalnie lub w prywatnym łupie / poziom'},agility:{name:'👟 Zwinność',effect:'+3% szybkości / poziom'},trade:{name:'🤝 Handel',effect:'−2% cen zapasów, ulepszeń i rękawic / poziom'}};
 const EVENTS={festival:{name:'🎪 Festyn miejski',description:'Dodatkowe opakowania w okolicy festynu.'},match:{name:'⚽ Mecz',description:'Po meczu zostało więcej opakowań.'},goldRush:{name:'✨ Złote żniwa',description:'Dwie złote butelki i dodatkowe opakowania. Zbierz je przed końcem wydarzenia!'},wallet:{name:'👛 Zgubiony portfel',description:'Podnieś portfel, a następnie zanieś go oznaczonemu właścicielowi. Nagroda: 60 monet i 35 XP.'},sale:{name:'🏷️ Promocja',description:'Zapasom, ulepszeniom i rękawicom obniżono ceny o 20%.'}};
 const WEATHER={sun:'☀️ Słońce',rain:'🌧️ Deszcz',snow:'❄️ Śnieg'};
 const TITLES={starter:{name:'Początkujący',desc:'Dostępny od startu',test:()=>true},collector:{name:'Zbieracz',desc:'25 opakowań',test:()=>profile.collected>=25},scavenger:{name:'Poszukiwacz skarbów',desc:'20 przeszukanych śmietników',test:()=>activity.bins>=20},rich:{name:'Król kaucji',desc:'10 000 monet z gry',test:()=>profile.earned>=10000},pet:{name:'Przyjaciel zwierząt',desc:'Zwierzak na poziomie 5',test:()=>Object.values(petProgress).some(p=>p.level>=5)},home:{name:'Gospodarz',desc:'Kup mieszkanie',test:()=>home.owned},gold:{name:'Złoty łowca',desc:'5 złotych butelek',test:()=>profile.types[7]>=5},arcade:{name:'Mistrz rzutu',desc:'Rekord minigry 300 pkt',test:()=>miniBest>=300},legend:{name:'Łowca legend',desc:'Zbierz legendarną butelkę',test:()=>profile.types[6]>0}};
@@ -1136,7 +1172,7 @@ function makeMap(id){
 }
 function activateMap(id){const state=mapRuntime[id]||(mapRuntime[id]=makeMap(id));items=state.items;people=state.people;cars=state.cars}
 activateMap(activeMap);
-function respawnItems(dt){gameTime+=dt*16.667;for(const it of items)if(!it.event&&it.taken&&it.respawnAt>0&&it.respawnAt<=gameTime)spawnItem(it,true,activeMap)}
+function respawnItems(dt){gameTime+=dt*16.667;if(onlineMode)return;for(const it of items)if(!it.event&&it.taken&&it.respawnAt>0&&it.respawnAt<=gameTime)spawnItem(it,true,activeMap)}
 function renderMaps(){
  for(const id of Object.keys(MAPS)){
   const def=MAPS[id],blocked=level<def.minLevel,selected=activeMap===id,btn=document.getElementById('mapChoice'+def.suffix);
@@ -1152,23 +1188,26 @@ function chooseMap(id){
  if(level<def.minLevel){msg.textContent='Mapa odblokuje się na poziomie '+def.minLevel+'. Brakuje '+(def.minLevel-level)+' poziomów.';return}
  if(id===activeMap){closePanel('mapPanel');return}
  mapPositions[activeMap]=p.x;releaseControls();clearCollect();clearBin();praiseUntil=0;activeMap=id;activateMap(id);
+ if(onlineMode)sharedClear();
  p.x=mapPositions[id];p.y=world.ground-p.h;p.vx=0;p.vy=0;p.on=true;p.dir=1;p.walkPhase=0;
  companion.x=Math.max(28,p.x-65);companion.dir=1;companion.phase=0;companion.moving=false;
  cam=Math.max(0,Math.min(world.w-W,p.x-W*.48));respawnItems(0);closePanel('mapPanel');ui();updatePickUI();updateMiniMap();saveGame();toast('🗺️ '+def.name);mpMapChanged();
 }
-function ui(){renderExpansion();renderProfile();renderPets();renderGear();renderMaps();renderNeeds();renderSupplies();document.getElementById('coins').textContent=moneyText(coins);document.getElementById('bagText').textContent=bag+'/'+cap;document.getElementById('level').textContent=level;document.getElementById('missionText').textContent='Zbierz 10 rzeczy • '+Math.min(mission,10)+'/10';document.getElementById('xpbar').style.width=Math.min(100,xp/(level*100)*100)+'%'}
+function ui(){renderExpansion();renderProfile();renderPets();renderGear();renderMaps();renderNeeds();renderSupplies();document.getElementById('coins').textContent=moneyText(coins);document.getElementById('bagText').textContent=bag+'/'+cap;document.getElementById('level').textContent=level;document.getElementById('missionText').textContent='Zbierz 10 rzeczy • '+Math.min(mission,10)+'/10';document.getElementById('xpbar').style.width=Math.min(100,xpPercent())+'%'}
 function toast(s){let h=document.getElementById('hint');h.textContent=s;h.style.opacity=1;clearTimeout(window.tt);window.tt=setTimeout(()=>h.style.opacity=0,1600)}
-function addXP(n){xp+=n;profile.totalXP+=n;while(xp>=level*100){xp-=level*100;level++;toast('🎉 Awans! Poziom '+level)}}
+function addXP(n){xp+=n;profile.totalXP+=n;while(level<MAX_LEVEL&&xp>=xpNeeded(level)){xp-=xpNeeded(level);level++;toast('🎉 Awans! Poziom '+level)}if(level>=MAX_LEVEL)xp=0}
 function closePanel(id){if(id==='journalPanel'&&bonusBusy)return;if(id==='miniGamePanel')closeMiniGame();if(id==='socialPanel')socialClose();document.getElementById(id).style.display='none';frameDirty=true}
 function saveNick(){
   const v=(document.getElementById('nickInput').value||'Nowy Gracz').trim().slice(0,16);
   profile.nick=v||'Nowy Gracz';saveProfile();renderProfile();toast('👤 Nick zapisany');
 }
 function renderProfile(){
+  document.getElementById('profileModel').textContent=look.model==='female'?'Kobieta':'Mężczyzna';
+  document.querySelectorAll('.avatar').forEach(e=>e.textContent=look.model==='female'?'👩':'👨');
   const n=document.getElementById('nickInput'); if(n)n.value=profile.nick;
   document.getElementById('profileLevel').textContent=level;
-  document.getElementById('profileXP').textContent=xp+' / '+(level*100)+' XP';
-  document.getElementById('profileXPBar').style.width=Math.min(100,xp/(level*100)*100)+'%';
+  document.getElementById('profileXP').textContent=level>=MAX_LEVEL?'MAKSYMALNY POZIOM':xp+' / '+xpNeeded(level)+' XP';
+  document.getElementById('profileXPBar').style.width=Math.min(100,xpPercent())+'%';
   document.getElementById('statCollected').textContent=profile.collected;
   document.getElementById('statEarned').textContent=profile.earned;
   document.getElementById('statDeposits').textContent=profile.deposits;
@@ -1200,10 +1239,11 @@ function renderProfile(){
   document.getElementById('collection').innerHTML=names.map((n,i)=>`<div class="row"><span>${n}</span><b>${profile.types[i]||0}</b></div>`).join('');
 }
 
-function inCollectRange(it){return !!it&&!it.taken&&p.x>=300&&Math.abs(it.x-p.x)<collectRange()}
+function inCollectRange(it){return !!it&&!it.taken&&(it.t!==6||level>=20)&&p.x>=300&&Math.abs(it.x-p.x)<collectRange()}
 function clearCollect(){collectTarget=null;collectTaps=0}
-function nearest(){let b=null,bd=Infinity;for(const it of items)if(!it.taken){let d=Math.abs(it.x-p.x);if(d<bd){bd=d;b=it}}return bd<collectRange()?b:null}
+function nearest(){let b=null,bd=Infinity;for(const it of items)if(!it.taken&&(it.t!==6||level>=20)){let d=Math.abs(it.x-p.x);if(d<bd){bd=d;b=it}}return bd<collectRange()?b:null}
 function targetBottle(){
+ if(onlineMode&&!sharedReady){clearCollect();return null}
  // A partly collected bottle stays selected until finished or until the player leaves its range.
  if(collectTarget&&!inCollectRange(collectTarget))clearCollect();
  if(p.x<300||bag>=cap)return null;
@@ -1221,7 +1261,7 @@ function updatePickUI(){
  btn.setAttribute('aria-label',label+(counter?' '+counter:''));
 }
 function collect(){
- if(!canPlay())return;
+ if(!canPlay()||onlineMode&&cloudConflict)return;
  const a=actionTarget();
  if(a.kind==='deposit'){clearCollect();clearBin();deposit();updatePickUI();return}
  if(a.kind==='walletPickup'){pickWallet281();return}
@@ -1233,6 +1273,7 @@ function collect(){
  const it=a.item;clearBin();if(collectTarget!==it){collectTarget=it;collectTaps=0}
  const t=types[it.t],required=requiredTaps(it.t);collectTaps++;
  if(collectTaps<required){updatePickUI();return}
+ if(onlineMode){void sharedCollect(it);return}
  it.taken=true;it.respawnAt=it.event?0:gameTime+RESPAWN_MS;clearCollect();
  gainPackage(it.t);if(it.event)markEventUsed();
  const notice=consumeFindNotice28(),fetch=petFetch28(),secondNotice=consumeFindNotice28();
@@ -1269,7 +1310,7 @@ document.addEventListener('selectionchange',()=>{
 function suppressNative(e){if(e.cancelable!==false)e.preventDefault();e.stopPropagation()}
 function acceptPointer(e){return !(touchPrimary&&e.pointerType==='touch')&&(e.button===undefined||e.button===0)}
 const gamePanels=Array.from(document.querySelectorAll('.panel'));
-function canPlay(){return playing&&!document.hidden&&!gamePanels.some(el=>el.style.display==='block')}
+function canPlay(){return playing&&!sharedBusy&&!document.hidden&&!gamePanels.some(el=>el.style.display==='block')}
 function safeCapture(el,e){if(e.pointerId===undefined)return;try{el.setPointerCapture?.(e.pointerId)}catch(err){}}
 function releaseControls(){
  for(const reset of resetInputHandlers)reset();
@@ -1315,7 +1356,9 @@ press('profileBtn',()=>{document.getElementById('profilePanel').style.display='b
 press('charBtn',()=>{document.getElementById('charPanel').style.display='block';drawCreator()});
 hold('moveLeft','l');hold('moveRight','r');
 press('sprint',toggleSprint);
+function chooseModel(model){if(!playing||!['male','female'].includes(model))return;look.model=model;saveLook();drawCreator();renderProfile();frameDirty=true}
 function cycleLook(part){
+  if(!['skin','hair','hairStyle','shirt','pants','pack'].includes(part))return;
   look[part]=(look[part]+1)%4; 
   saveLook(); 
   drawCreator();
@@ -1334,6 +1377,8 @@ function saveCharacter(){
 }
 function drawCreator(){
  renderWardrobe();
+ for(const mode of ['male','female']){const b=document.getElementById(mode==='male'?'modelMale':'modelFemale');b.classList.toggle('active',look.model===mode);b.setAttribute('aria-pressed',String(look.model===mode))}
+ document.getElementById('hairStyleName').textContent=(look.model==='female'?['Długa','Kucyk','Krótkie','Kok']:['Krótka','Kucyk','Fala','Kok'])[look.hairStyle];
  const capToggle=document.getElementById('capToggle'),capBuy=document.getElementById('capBuy');
  capToggle.disabled=!look.capPurchased;capToggle.textContent=!look.capPurchased?'NAJPIERW KUP':look.owned.cap?'ZDEJMIJ':'ZAŁÓŻ';
  capBuy.disabled=look.capPurchased;capBuy.textContent=look.capPurchased?'KUPIONA':'150 💰';
@@ -1510,19 +1555,22 @@ function human(c,x,feet,scale,dir,phase,style,player=false){
   rr(c,footX-5,footY+3,20,2,1,'#34465b');
  }
  oval(0,1,25,5,'#192e4930');c.scale(dir<0?-1:1,1);
- const step=phase*14, lean=phase===0?0:1.7;
+ const step=phase*14, lean=phase===0?0:1.7,female=style.model==='female',hairStyle=style.hairStyle||0;
  // Far limbs stay visible behind the narrow, side-on torso.
  limb(-4,-73,-6+step*.40,-57,-5+step*.80,-46,'#30445b',9);
  hand(-5+step*.80,-44);
  leg(-4,-step,true);leg(2,step,false);
+ // Hair behind the shoulder and backpack, with four configurable silhouettes.
+ if(female&&hairStyle===0){oval(-10,-96,11,18,hair);rr(c,-18,-101,14,39,7,gradient(c,-18,-101,14,39,hair,'#3b2b30'))}
+ if(hairStyle===1){oval(-13,-108,7,7,hair);c.strokeStyle=hair;c.lineWidth=10;c.lineCap='round';c.beginPath();c.moveTo(-14,-106);c.quadraticCurveTo(-27-step*.08,-92,-15-step*.12,-76);c.stroke()}
+ if(hairStyle===3){oval(-10,-113,8,8,hair)}
  if(style.pack){
   rr(c,-24,-78,16,36,7,gradient(c,-24,-78,16,36,style.pack,'#213d46'));
   rr(c,-22,-58,11,14,4,'#ffffff45');rr(c,-24,-77,14,5,2,'#30434c');
  }
  // Side silhouette: forward chest, sloped back and hips; no front-facing collar or paired shoulders.
  c.fillStyle=gradient(c,-13,-82,28,44,shirt,'#28394d');c.beginPath();
- c.moveTo(-8,-81);c.quadraticCurveTo(1,-85,8+lean,-79);c.quadraticCurveTo(16+lean,-72,14,-62);
- c.lineTo(9,-45);c.quadraticCurveTo(0,-39,-9,-44);c.lineTo(-13,-69);c.quadraticCurveTo(-14,-78,-8,-81);c.closePath();c.fill();
+ if(female){c.moveTo(-7,-81);c.quadraticCurveTo(0,-84,7,-79);c.quadraticCurveTo(16,-73,13,-65);c.quadraticCurveTo(8,-59,9,-54);c.quadraticCurveTo(13,-46,10,-43);c.quadraticCurveTo(0,-39,-10,-44);c.quadraticCurveTo(-8,-54,-9,-64);c.quadraticCurveTo(-13,-77,-7,-81)}else{c.moveTo(-8,-81);c.quadraticCurveTo(1,-85,8+lean,-79);c.quadraticCurveTo(16+lean,-72,14,-62);c.lineTo(9,-45);c.quadraticCurveTo(0,-39,-9,-44);c.lineTo(-13,-69);c.quadraticCurveTo(-14,-78,-8,-81)}c.closePath();c.fill();
  c.fillStyle='#ffffff24';c.beginPath();c.moveTo(6,-77);c.quadraticCurveTo(13,-72,11,-63);c.lineTo(7,-49);c.lineTo(2,-49);c.closePath();c.fill();
  if(style.pack) {c.strokeStyle='#293943';c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(-8,-78);c.quadraticCurveTo(2,-78,5,-69);c.lineTo(-3,-48);c.stroke()}
  if(style.outer==='stripe'){rr(c,-9,-64,21,4,1,'#e7f2ff');rr(c,-8,-55,19,4,1,'#e7f2ff')}
@@ -1539,6 +1587,8 @@ function human(c,x,feet,scale,dir,phase,style,player=false){
  c.moveTo(-10,-98);c.bezierCurveTo(-13,-111,8,-117,15,-104);c.lineTo(15,-98);c.lineTo(20,-91);c.lineTo(15,-88);c.lineTo(15,-84);c.quadraticCurveTo(10,-79,1,-83);c.quadraticCurveTo(-9,-85,-10,-98);c.closePath();c.fill();
  oval(-5,-94,4,5,skin);oval(-5,-94,1.5,2,'#ab7356');
  c.fillStyle=hair;c.beginPath();c.moveTo(-10,-96);c.quadraticCurveTo(-16,-113,2,-114);c.quadraticCurveTo(17,-114,16,-103);c.quadraticCurveTo(8,-108,2,-102);c.lineTo(-2,-95);c.lineTo(-8,-92);c.closePath();c.fill();
+ if(hairStyle===2){oval(1,-113,10,5,hair);oval(10,-109,6,5,hair)}
+ if(female&&hairStyle===0){rr(c,-12,-103,8,23,4,hair);oval(-6,-88,2,2,'#f3d16a')}
  oval(10,-97,1.8,2,'#26344a');c.strokeStyle='#764d40';c.lineWidth=1.2;c.beginPath();c.moveTo(13,-86);c.lineTo(16,-86);c.stroke();
  if(style.glasses){
   c.strokeStyle='#25364c';c.lineWidth=1.6;c.beginPath();c.moveTo(-2,-95);c.lineTo(7,-97);c.stroke();
@@ -1549,7 +1599,7 @@ function human(c,x,feet,scale,dir,phase,style,player=false){
  if(style.cap){rr(c,-12,-115,29,9,5,'#ffb04a');rr(c,8,-108,16,4,2,'#dc7a29')}
  c.restore();
 }
-function playerStyle(){return wardrobeStyle({skin:skins[look.skin%4],hair:hairs[look.hair%4],shirt:look.owned.jacket?'#3b465b':shirts[look.shirt%4],pants:pants[look.pants%4],pack:look.owned.propack?'#0f766e':packs[look.pack%4],shoes:look.owned.shoes?'#f8fafc':'#d6e1ea',cap:look.owned.cap,glove:activeGlove?GLOVES[activeGlove]:null})}
+function playerStyle(){return wardrobeStyle({model:look.model,hairStyle:look.hairStyle,skin:skins[look.skin%4],hair:hairs[look.hair%4],shirt:look.owned.jacket?'#3b465b':shirts[look.shirt%4],pants:pants[look.pants%4],pack:look.owned.propack?'#0f766e':packs[look.pack%4],shoes:look.owned.shoes?'#f8fafc':'#d6e1ea',cap:look.owned.cap,glove:activeGlove?GLOVES[activeGlove]:null})}
 function drawPerson(q){
  if(sx(q.x)<-80||sx(q.x)>W+80)return;
  let i=people.indexOf(q);human(ctx,sx(q.x),world.ground,.81+i*.025,q.d,Math.sin(q.phase||0),{skin:skins[(i+1)%4],hair:hairs[i%4],shirt:['#f18b56','#668cca','#a966bf','#469a80','#e5a84a','#7f6ce6'][i%6],pants:'#38495e',shoes:'#e7edf1'});
@@ -1748,18 +1798,55 @@ function drawCenterBackdrop(){
  for(const [x,w,h,body,accent,label] of [[470,245,295,'#abd4e9','#587da8','CITY POINT'],[1050,275,340,'#cad7f6','#707ac1','CENTRUM'],[1710,240,278,'#d8c6e8','#956eb5','GALERIA'],[2380,280,330,'#b4dcd7','#468d8e','BIUROWIEC'],[3090,265,305,'#c7d5ef','#5e83c4','HOTEL'],[3720,235,345,'#c1d9d4','#548c90','CITY TOWER']])drawOffice(x,w,h,body,accent,label);
  for(let x=850;x<world.w;x+=520){tree(x,y-100,.7);const X=sx(x+60);ctx.fillStyle='#58677a';ctx.fillRect(X,y-145,4,125);rr(ctx,X-9,y-149,22,8,4,'#fff0ad')}
 }
+function drawHarborBackdrop(){
+ const y=world.ground;
+ ctx.fillStyle=gradient(ctx,0,y-185,0,180,'#82d2de','#2696ad');ctx.fillRect(0,y-185,W,185);
+ for(let i=0;i<18;i++){const X=sx(110+i*248);if(X<-110||X>W+110)continue;for(let j=0;j<2;j++)rr(ctx,X+(j*43),y-70-i%3*25,48,3,2,'#d7faff90')}
+ for(const [x,w,h] of [[750,320,44],[2050,370,52],[3500,350,48]]){const X=sx(x);if(X+w<0||X>W)continue;
+  ctx.fillStyle='#267282';ctx.beginPath();ctx.moveTo(X-20,y-25);ctx.lineTo(X+w+18,y-25);ctx.lineTo(X+w-20,y+1);ctx.lineTo(X+10,y+1);ctx.closePath();ctx.fill();
+  rr(ctx,X+35,y-h-23,w-75,25,5,'#fff6dc');rr(ctx,X+w*.60,y-h-53,60,30,4,'#e1f4f2');
+  for(let i=0;i<5;i++)rr(ctx,X+55+i*35,y-h-18,23,11,3,'#467e98');
+  rr(ctx,X+w*.62,y-h-48,35,13,3,'#438eaf');ctx.fillStyle='#be5c41';ctx.fillRect(X+96,y-h-58,12,35);
+ }
+ for(const x of [1260,2750,3980]){const X=sx(x);if(X<-240||X>W+80)continue;
+  ctx.strokeStyle='#e2a947';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(X,y);ctx.lineTo(X,y-245);ctx.lineTo(X+146,y-245);ctx.moveTo(X,y-198);ctx.lineTo(X+77,y-245);ctx.stroke();ctx.strokeStyle='#51636b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X+142,y-245);ctx.lineTo(X+142,y-148);ctx.stroke();
+  rr(ctx,X+10,y-45,95,34,4,'#cf7548');rr(ctx,X+112,y-45,93,34,4,'#609496');for(let i=0;i<8;i++){ctx.fillStyle='#253d463b';ctx.fillRect(X+17+i*10,y-40,2,24)}
+ }
+ drawWarehouse(490,230,106,'#e7d5ac','#648c92','MARINA');drawWarehouse(1670,276,135,'#f3dbb6','#377c8d','PRZYSTAŃ');drawWarehouse(3100,225,120,'#dde5ce','#5e8a88','TERMINAL');
+}
+function drawResortBackdrop(){
+ const y=world.ground;
+ ctx.fillStyle='#7ed6d3';ctx.fillRect(0,y-170,W,100);ctx.fillStyle='#e9cf96';ctx.fillRect(0,y-70,W,70);
+ for(let x=510;x<world.w;x+=410){let X=sx(x);if(X<-80||X>W+80)continue;
+  ctx.strokeStyle='#936b48';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(X,y-33);ctx.quadraticCurveTo(X+7,y-104,X+21,y-144);ctx.stroke();
+  for(let j=0;j<6;j++){ctx.save();ctx.translate(X+21,y-144);ctx.rotate(j*Math.PI/3);ctx.fillStyle=j%2?'#45ad75':'#268e69';ctx.beginPath();ctx.ellipse(31,0,35,9,0,0,Math.PI*2);ctx.fill();ctx.restore()}
+ }
+ for(const [x,w,h,label] of [[730,250,195,'HOTEL PALMA'],[1840,288,232,'AQUA RESORT'],[3070,260,197,'HOTEL LAGUNA']]){
+  drawOffice(x,w,h,'#efd2aa','#e68a5c',label);
+ }
+ for(let x=1270;x<world.w;x+=490){const X=sx(x);if(X<-65||X>W+65)continue;ctx.fillStyle='#805b42';ctx.fillRect(X,y-58,4,50);ctx.fillStyle='#f07869';ctx.beginPath();ctx.arc(X+2,y-58,45,Math.PI,0);ctx.fill();ctx.fillStyle='#fff9da';ctx.beginPath();ctx.moveTo(X-18,y-58);ctx.quadraticCurveTo(X-17,y-100,X+2,y-103);ctx.quadraticCurveTo(X+20,y-100,X+23,y-58);ctx.closePath();ctx.fill()}
+}
+function drawCapitalBackdrop(){
+ const y=world.ground;
+ for(let i=0;i<18;i++){const X=sx(i*242-60),h=210+i%5*60;if(X+190<0||X>W)continue;ctx.fillStyle=['#a5accb','#92b3c5','#baa8c7'][i%3];ctx.fillRect(X,y-h,180,h);for(let r=y-h+20;r<y-25;r+=35){ctx.fillStyle='#e9f2fe70';for(let j=0;j<4;j++)ctx.fillRect(X+15+j*41,r,21,17)}}
+ for(const [x,w,h,body,accent,label] of [[470,290,305,'#c4b8db','#745a9b','METROPOLIS'],[1090,250,390,'#94c9d9','#3a809e','SKY TOWER'],[1720,295,280,'#dfbecd','#be647f','ARENA'],[2410,300,370,'#a5cfc4','#387f7d','ECO HUB'],[3140,265,350,'#bed1f1','#697bb4','STACJA'],[3770,245,420,'#c7ade0','#8a61b4','NOVA']]){
+  drawOffice(x,w,h,body,accent,label);const X=sx(x);if(X+w>=0&&X<=W){rr(ctx,X+11,y-h+36,w-22,5,2,'#f8e796');rr(ctx,X+11,y-52,w-22,4,2,'#8de6ca')}
+ }
+ for(let x=970;x<world.w;x+=630){const X=sx(x);if(X<-50||X>W+50)continue;rr(ctx,X,y-147,5,126,2,'#5d6e8a');rr(ctx,X-13,y-152,30,9,4,'#f7f5a2');}
+}
+
 function draw(){
  ctx.clearRect(0,0,W,H);
  const sky=MAPS[activeMap].sky,g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,sky[0]);g.addColorStop(.58,sky[1]);g.addColorStop(1,sky[2]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  // clouds
  ctx.fillStyle='#fff9';for(let i=0;i<5;i++){const x=((i*340+80)-cam*.12)%(world.w+300)-150;const y=65+(i%2)*35;ctx.beginPath();ctx.arc(x,y,24,0,Math.PI*2);ctx.arc(x+25,y-10,30,0,Math.PI*2);ctx.arc(x+57,y,22,0,Math.PI*2);ctx.fill()}
  // The active zone owns its visual scenery; shared kiosk and mechanics are retained.
- if(activeMap==='estate')drawEstateBackdrop();else if(activeMap==='park')drawParkBackdrop();else if(activeMap==='industrial')drawIndustrialBackdrop();else drawCenterBackdrop();
+ if(activeMap==='estate')drawEstateBackdrop();else if(activeMap==='park')drawParkBackdrop();else if(activeMap==='industrial')drawIndustrialBackdrop();else if(activeMap==='center')drawCenterBackdrop();else if(activeMap==='harbor')drawHarborBackdrop();else if(activeMap==='resort')drawResortBackdrop();else drawCapitalBackdrop();
  drawKiosk(105);
  drawShop(385);
  // sidewalk and road
  ctx.fillStyle='#e8e0d1';ctx.fillRect(sx(0),world.ground-28,world.w,28);ctx.strokeStyle='#c8c0b3';ctx.lineWidth=1;for(let x=Math.max(0,Math.floor(cam/52)*52);x<Math.min(world.w,cam+W+52);x+=52){ctx.beginPath();ctx.moveTo(sx(x),world.ground-28);ctx.lineTo(sx(x),world.ground);ctx.stroke()}
- ctx.fillStyle=activeMap==='park'?'#86b979':activeMap==='industrial'?'#60717b':'#536576';ctx.fillRect(sx(0),world.ground,world.w,H-world.ground);ctx.fillStyle=activeMap==='park'?'#b2d49b':'#a5afba';ctx.fillRect(sx(0),world.ground,world.w,4);
+ ctx.fillStyle=activeMap==='park'?'#86b979':activeMap==='industrial'?'#60717b':activeMap==='harbor'?'#78969e':activeMap==='resort'?'#d8bc8c':'#536576';ctx.fillRect(sx(0),world.ground,world.w,H-world.ground);ctx.fillStyle=activeMap==='park'?'#b2d49b':'#a5afba';ctx.fillRect(sx(0),world.ground,world.w,4);
  if(activeMap==='park'){ctx.fillStyle='#d9c7a6';roundRect(sx(0),world.ground+27,world.w,42,18,'#d9c7a6')}else{ctx.fillStyle='#f2cf45';for(let x=Math.max(0,Math.floor(cam/120)*120);x<Math.min(world.w,cam+W+120);x+=120)ctx.fillRect(sx(x),world.ground+66,68,6)}
  // street furniture
  drawStreetActivities();
@@ -1772,6 +1859,7 @@ function draw(){
  drawWorldEffects();
  mpDrawPlayers();
  drawPlayer(sx(p.x), p.y+p.h);
+ if(onlineMode)drawSharedBubble(mpSessionId,sx(p.x),p.y+p.h-166);
  const a=actionTarget();drawActivityMarker(a);
  const near=a.kind==='bottle'?a.item:null;
  if(near){
@@ -1808,7 +1896,7 @@ function loadExpansion(d){
 }
 function expansionSave(){
  const pools={};
- for(const id of Object.keys(MAPS)){const arr=mapRuntime[id]?.items||savedPools[id];if(Array.isArray(arr))pools[id]=arr.filter(it=>!it.event||validEventItem(id)).map(it=>({x:it.x,t:it.t,taken:!!it.taken,respawnAt:it.respawnAt||0,b:it.b||0,event:!!it.event}))}
+ if(!onlineMode)for(const id of Object.keys(MAPS)){const arr=mapRuntime[id]?.items||savedPools[id];if(Array.isArray(arr))pools[id]=arr.filter(it=>!it.event||validEventItem(id)).map(it=>({x:it.x,t:it.t,taken:!!it.taken,respawnAt:it.respawnAt||0,b:it.b||0,event:!!it.event}))}
  return {clock:gameTime,skills:skillLevels,petProgress,home,activity,pools,addons25:{wardrobe,miniBest},addons26:{bonusLocal,miniRounds,miniHits},addons28};
 }
 function validEventItem(mapId){const e=activity.event;return !!e&&e.until>gameTime&&e.map===mapId&&['festival','match','goldRush'].includes(e.kind)}
@@ -1991,6 +2079,7 @@ function returnWallet(){
  toast('👛 Dziękuję za zwrot portfela! +60 💰 · +35 XP');saveGame();ui();updatePickUI();updateMiniMap();
 }
 function beginEvent(kind){
+ if(onlineMode&&['festival','match','goldRush'].includes(kind))kind=Math.random()<.5?'wallet':'sale';
  if(!Object.prototype.hasOwnProperty.call(EVENTS,kind))return;
  const map=activeMap,x=Math.max(620,Math.min(world.w-360,p.x+(p.x<world.w/2?480:-480)));
  activity.event={kind,map,x,until:gameTime+90000,used:false,returned:false,picked:false};
@@ -2099,7 +2188,7 @@ function loop(now){
  const dt=last?Math.min(2,(now-last)/16.667):1;last=now;
  if(canPlay()){update(dt);mpTick(dt);draw();updateMiniMap();frameDirty=false}
  else {mpTick(dt);if(frameDirty&&!document.hidden){draw();updateMiniMap();frameDirty=false}}
- updateMiniLauncher();socialTick();requestAnimationFrame(loop);
+ updateMiniLauncher();socialTick();sharedTick();requestAnimationFrame(loop);
 }
 // Online Alpha: private cloud snapshots only. No ranking, trading or trusted economy yet.
 // PUBLIC PROJECT CONFIG. Never use an sb_secret_ or service_role key here.
@@ -2239,7 +2328,7 @@ async function authenticate(register){
 function freshCloudSnapshot(){
  const pos=Object.fromEntries(Object.keys(MAPS).map(id=>[id,390]));
  return {version:GAME_VERSION,coins:0,xp:0,level:1,bag:0,cap:20,range:55,speed:2.65,luck:0,mission:0,haul:0,
- look:{skin:0,hair:0,shirt:0,pants:0,pack:0,capPurchased:false,owned:{jacket:false,shoes:false,propack:false,cap:false}},
+ look:{model:'male',hairStyle:0,skin:0,hair:0,shirt:0,pants:0,pack:0,capPurchased:false,owned:{jacket:false,shoes:false,propack:false,cap:false}},
  profile:{nick:'Nowy Gracz',collected:0,earned:0,deposits:0,missions:0,totalXP:0,types:Array(8).fill(0)},
  pets:{owned:{dog:false,cat:false,raccoon:false},active:null},gloves:{owned:{basic:false,pro:false,legend:false},active:null},
  activeMap:'estate',mapPositions:pos,needs:{stamina:100,satiety:100,hydration:100},
@@ -2296,8 +2385,8 @@ async function signOutAccount(){
 }
 // Cloud save queue: one request at a time, newest pending snapshot wins locally.
 // Revision matching avoids overwriting a newer save made by another device.
-function queueCloudSave(){
- if(!onlineMode)return;
+function queueCloudSave(forceShared=false){
+ if(!onlineMode||cloudConflict||sharedBusy&&!forceShared)return;
  cloudPending=JSON.parse(JSON.stringify(snapshotGame()));
  if(cloudConflict)return;
  cloudSetStatus('☁️ Oczekuje','Oczekuje na zapis w chmurze…');
@@ -2347,7 +2436,7 @@ async function forceCloudSave(){
  queueCloudSave();await flushCloudSave(true);
 }
 async function exitOnline(){
- if(!onlineMode||cloudExitBusy)return;
+ if(!onlineMode||cloudExitBusy||sharedBusy)return;
  cloudExitBusy=true;el('cloudSaveNow').disabled=true;el('cloudExit').disabled=true;
  queueCloudSave();await flushCloudSave(true);
  if(cloudPending||cloudConflict){
@@ -2388,7 +2477,7 @@ function startGame(online=false){
  playing=true;refreshQuests();renderWorldHud(true);cam=Math.max(0,Math.min(world.w-W,p.x-W*.48));
  el('start').style.display='none';el('socialOpen').hidden=!online;syncMusic();
  if(!online){const saved=saveGame();if(saved&&recoveredSave)toast('⚠️ Uszkodzony zapis pominięto. Użyto dostępnego zapisu lub nowej gry.')}
- else {cloudSetStatus('☁️ Online','Wczytano zapis online. Zapis automatyczny jest aktywny.');mpMapChanged();}
+ else {cloudSetStatus('☁️ Online','Wczytano zapis online. Zapis automatyczny jest aktywny.');if(activity.event&&['festival','match','goldRush'].includes(activity.event.kind))activity.event=null;el('mapChatBtn').hidden=false;sharedClear();mpMapChanged();}
 }
 function initOnline(){
  musicUi();fxUi();el('fxToggle').addEventListener('click',changeFx);accountButtons();
@@ -2420,7 +2509,7 @@ function initOnline(){
 
 // 2.5 multiplayer alpha: cosmetic presence and movement on private map channels.
 // A remote packet NEVER changes local gameplay, economy, progression or saves.
-const MP_TOPIC='kaucja:v25:';
+const MP_TOPIC='kaucja:v30:';
 const MP_MAX_PEERS=32,MP_MOVING_INTERVAL=180,MP_IDLE_INTERVAL=3500,MP_STALE_AFTER=18000;
 const mpPeers=new Map();
 const mpSessionId=window.crypto?.randomUUID?.()||('mp-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2));
@@ -2435,25 +2524,25 @@ function mpNick(v){
 function mpId(v){return typeof v==='string'&&/^[a-zA-Z0-9_-]{12,90}$/.test(v)}
 function mpOutfit(){
  const bits=(look.owned.jacket?1:0)|(look.owned.shoes?2:0)|(look.owned.propack?4:0)|(look.owned.cap?8:0);
- return [look.skin,look.hair,look.shirt,look.pants,look.pack,bits,['basic','pro','legend'].indexOf(activeGlove)+1,WARDROBE_TOP.indexOf(wardrobe.equipped.top)+1,WARDROBE_GLASSES.indexOf(wardrobe.equipped.glasses)+1];
+ return [look.skin,look.hair,look.shirt,look.pants,look.pack,bits,['basic','pro','legend'].indexOf(activeGlove)+1,WARDROBE_TOP.indexOf(wardrobe.equipped.top)+1,WARDROBE_GLASSES.indexOf(wardrobe.equipped.glasses)+1,look.model==='female'?1:0,look.hairStyle];
 }
 function mpPacket(){
- return {v:1,sid:mpSessionId,seq:++mpSeq,map:activeMap,
+ return {v:2,sid:mpSessionId,seq:++mpSeq,map:activeMap,
   x:Math.round(p.x*10)/10,lift:Math.round(Math.max(0,Math.min(190,world.ground-p.y-p.h))*10)/10,
   dir:p.dir===-1?-1:1,walk:canPlay()&&Math.abs(p.vx)>.02,nick:mpNick(profile.nick),
   level:Math.max(1,Math.min(1000000,Math.floor(level))),outfit:mpOutfit()};
 }
 function mpValidate(raw,zone){
- if(!raw||typeof raw!=='object'||raw.v!==1||raw.map!==zone||!mpId(raw.sid)||raw.sid===mpSessionId||
+ if(!raw||typeof raw!=='object'||raw.v!==2||raw.map!==zone||!mpId(raw.sid)||raw.sid===mpSessionId||
   !Number.isSafeInteger(raw.seq)||raw.seq<1||!Number.isFinite(raw.x)||raw.x<60||raw.x>world.w-100||
   !Number.isFinite(raw.lift)||raw.lift<0||raw.lift>190||![-1,1].includes(raw.dir)||typeof raw.walk!=='boolean'||
   !Number.isSafeInteger(raw.level)||raw.level<1||raw.level>1000000||
-  !Array.isArray(raw.outfit)||raw.outfit.length!==9||raw.outfit.some((n,i)=>!Number.isInteger(n)||n<0||n>(i===5?15:i===7?WARDROBE_TOP.length:i===8?WARDROBE_GLASSES.length:3)))return null;
- return {sid:raw.sid,seq:raw.seq,x:raw.x,lift:raw.lift,dir:raw.dir,walk:raw.walk,nick:mpNick(raw.nick),level:raw.level,outfit:raw.outfit.slice(0,9)};
+  !Array.isArray(raw.outfit)||raw.outfit.length!==11||raw.outfit.some((n,i)=>!Number.isInteger(n)||n<0||n>(i===5?15:i===7?WARDROBE_TOP.length:i===8?WARDROBE_GLASSES.length:i===9?1:3)))return null;
+ return {sid:raw.sid,seq:raw.seq,x:raw.x,lift:raw.lift,dir:raw.dir,walk:raw.walk,nick:mpNick(raw.nick),level:raw.level,outfit:raw.outfit.slice(0,11)};
 }
 function mpStyle(outfit){
- const [skin,hair,shirt,pant,pack,bits,glove,top,glasses]=outfit;
- return wardrobeStyle({skin:skins[skin],hair:hairs[hair],shirt:bits&1?'#3b465b':shirts[shirt],pants:pants[pant],
+ const [skin,hair,shirt,pant,pack,bits,glove,top,glasses,model,hairStyle]=outfit;
+ return wardrobeStyle({model:model?'female':'male',hairStyle,skin:skins[skin],hair:hairs[hair],shirt:bits&1?'#3b465b':shirts[shirt],pants:pants[pant],
   pack:bits&4?'#0f766e':packs[pack],shoes:bits&2?'#f8fafc':'#d6e1ea',cap:!!(bits&8),
   glove:glove?GLOVES[['basic','pro','legend'][glove-1]]:null},WARDROBE_TOP[top-1]||null,WARDROBE_GLASSES[glasses-1]||null);
 }
@@ -2521,6 +2610,7 @@ async function mpConnect(zone){
   mpChannel=channel;
   channel.on('presence',{event:'sync'},()=>mpReconcile(channel,zone,generation))
    .on('broadcast',{event:'player_state'},msg=>mpAccept(msg?.payload,channel,zone,generation))
+   .on('broadcast',{event:'world_changed'},()=>{if(generation===mpGeneration&&zone===activeMap&&Date.now()>sharedNext-1200)sharedNext=0})
    .subscribe(async status=>{
     if(generation!==mpGeneration||channel!==mpChannel)return;
     if(status==='SUBSCRIBED'){
@@ -2597,9 +2687,9 @@ function mpDrawPlayers(){
   ctx.save();ctx.fillStyle='#22c9ff55';ctx.beginPath();ctx.ellipse(X,world.ground+1,25,5,0,0,Math.PI*2);ctx.fill();ctx.restore();
   human(ctx,X,feet,1,peer.dir,(peer.walk||Math.abs(peer.x-peer.renderX)>.6)?Math.sin(peer.phase):0,mpStyle(peer.outfit),true);
   let y=feet-131;for(const label of labels){if(Math.abs(label.x-X)<115&&Math.abs(label.y-y)<20)y=label.y-20}
-  labels.push({x:X,y,name:peer.nick,lv:peer.level});
+  labels.push({x:X,y,name:peer.nick,lv:peer.level,sid:peer.sid});
  }
- for(const label of labels)mpNamePlate(label.x,label.y,label.name,label.lv);
+ for(const label of labels){mpNamePlate(label.x,label.y,label.name,label.lv);drawSharedBubble(label.sid,label.x,label.y-13)}
 }
 function mpInit(){
  el('mpReconnect').addEventListener('click',mpReconnectNow);
@@ -2932,55 +3022,203 @@ async function refreshMiniRank(){
  finally{if(epoch===miniRankEpoch)refresh.disabled=false}
 }
 
-ui();updatePickUI();resize();initOnline();mpInit();miniInit();socialInit();el('dailyBonusClaim').addEventListener('click',()=>void claimDailyBonus());requestAnimationFrame(loop);
-
-
-// PWA 2.7: no changes to game saves or account data, no forced reload during play.
-(function initKaucjaPWA(){
- const nav=window.navigator;
- const installButton=document.getElementById('pwaInstall');
- const hint=document.getElementById('pwaInstallHint');
- const installed=()=>nav?.standalone===true||
-  ['standalone','fullscreen','minimal-ui'].some(mode=>window.matchMedia?.('(display-mode: '+mode+')')?.matches===true);
- const supported=!!nav&&window.isSecureContext===true&&(location.protocol==='https:'||location.protocol==='http:')&&'serviceWorker' in nav;
- let deferred=null,installing=false,justInstalled=false;
- function showHint(message){hint.textContent=message;hint.hidden=!message}
- function refreshInstall(){installButton.hidden=!supported||installed()||justInstalled;}
- refreshInstall();
- if(!supported)return;
- // Register the listener before asynchronous service-worker installation.
- window.addEventListener('beforeinstallprompt',event=>{
-  event.preventDefault();deferred=event;refreshInstall();
+// 3.0 shared world: server owns bottle availability, claim and reward save in one transaction.
+// Polling is the reliable source; Realtime notification only accelerates a refresh.
+let sharedMap='',sharedReady=false,sharedBusy=false,sharedEpoch=0,sharedNext=0,sharedPolling=false,sharedChatBusy=false,sharedChatNext=0;
+const sharedMessages=new Map();
+function sharedStatus(message){el('sharedStatus').textContent=message}
+function sharedClear(){
+ sharedEpoch++;sharedReady=false;sharedMap='';sharedNext=0;sharedMessages.clear();clearCollect();clearBin();
+ if(onlineMode){items=[];mapRuntime[activeMap].items=items;sharedStatus('♻️ Ładowanie wspólnych butelek…');frameDirty=true}
+}
+function sharedError(error){
+ return ['PGRST202','42883','PGRST205','42501'].includes(error?.code)?'Wgraj SQL 3.0 w Supabase.':'Brak połączenia ze wspólną mapą.';
+}
+function validSharedItem(row,map){
+ return row&&Number.isInteger(row.slot)&&row.slot>=1&&row.slot<=55&&Number.isSafeInteger(row.generation)&&row.generation>0&&Number.isInteger(row.x)&&row.x>=560&&row.x<=4060&&Number.isInteger(row.t)&&MAPS[map].weights[row.t]>0&&typeof row.taken==='boolean';
+}
+function sharedIngest(data,map){
+ if(!data||!Array.isArray(data.bottles)||data.bottles.length!==55||new Set(data.bottles.map(r=>r?.slot)).size!==55||!data.bottles.every(row=>validSharedItem(row,map)))throw Error('Invalid shared pool');
+ const old=new Map(items.map(b=>[b.slot,b]));
+ items=data.bottles.map(row=>{
+  const prev=old.get(row.slot);
+  if(prev&&prev.generation===row.generation&&prev.x===row.x&&prev.t===row.t){prev.taken=row.taken;return prev}
+  return {slot:row.slot,generation:row.generation,x:row.x,t:row.t,taken:row.taken,b:0,respawnAt:0,shared:true};
  });
- window.addEventListener('appinstalled',()=>{
-  deferred=null;justInstalled=true;refreshInstall();showHint('✅ Kaucja została zainstalowana. Uruchom ją z ikony na telefonie.');
- });
- for(const mode of ['standalone','fullscreen','minimal-ui']){
-  const media=window.matchMedia?.('(display-mode: '+mode+')');
-  media?.addEventListener?.('change',refreshInstall);
+ mapRuntime[map].items=items;if(collectTarget&&(!items.includes(collectTarget)||collectTarget.taken))clearCollect();
+ sharedMessages.clear();
+ for(const m of Array.isArray(data.messages)?data.messages:[]){
+  if(!mpId(m?.sid)||typeof m.body!=='string'||Array.from(m.body).length>100||!Number.isFinite(m.remaining_ms)||m.remaining_ms<=0||m.remaining_ms>8000)continue;
+  sharedMessages.set(m.sid,{body:m.body,until:Date.now()+m.remaining_ms});
  }
- installButton.addEventListener('click',async ()=>{
-  if(installing||installed())return;
-  if(!deferred){
-   showHint('W Chrome otwórz menu ⋮ i wybierz „Dodaj do ekranu głównego” → „Zainstaluj”. Na iPhonie użyj menu Udostępnij → „Do ekranu początkowego”.');
-   return;
+ sharedReady=true;frameDirty=true;updatePickUI();sharedStatus('♻️ Wspólne butelki · '+items.filter(it=>!it.taken).length+'/55');
+}
+async function sharedPoll(){
+ if(!onlineMode||!playing||cloudConflict||cloudExitBusy||document.hidden||!navigator.onLine||sharedPolling||sharedBusy||!cloudClient?.rpc)return;
+ if(sharedMap!==activeMap){sharedClear();sharedMap=activeMap}
+ const map=activeMap,epoch=sharedEpoch;
+ sharedPolling=true;sharedNext=Date.now()+2500;
+ try{
+  const {data,error}=await cloudClient.rpc('kaucja_v30_world',{p_map:map,p_sid:mpSessionId});
+  if(epoch!==sharedEpoch||activeMap!==map||!onlineMode)return;
+  if(error)throw error;
+  sharedIngest(data,map);
+ }catch(error){if(epoch===sharedEpoch&&onlineMode){sharedReady=false;items=[];mapRuntime[map].items=items;clearCollect();frameDirty=true;sharedStatus('⚠️ '+sharedError(error));sharedNext=Date.now()+6000}}
+ finally{sharedPolling=false}
+}
+function sharedTick(){
+ if(!onlineMode||!playing)return;
+ if(!navigator.onLine||cloudConflict){if(sharedReady){sharedClear();sharedStatus('⚠️ Wspólna mapa niedostępna')}return}
+ if(sharedMap!==activeMap||Date.now()>=sharedNext)void sharedPoll();
+}
+function sharedNotify(){
+ sharedNext=0;
+ if(mpChannel&&mpReady){try{const result=mpChannel.send({type:'broadcast',event:'world_changed',payload:{map:activeMap}});result?.catch?.(()=>{})}catch(e){}}
+}
+function sharedMakeReward(it,fetch=false){
+ const next=JSON.parse(JSON.stringify(snapshotGame())),t=types[it.t],prev=next.level;
+ next.bag++;next.haul+=t[1];next.mission++;
+ next.profile.collected++;next.profile.types[it.t]=(next.profile.types[it.t]||0)+1;
+ let gained=t[2];
+ if(next.mission===10){next.mission=0;next.coins+=100;next.profile.missions++;next.profile.earned+=100;gained+=100}
+ next.xp+=gained;next.profile.totalXP+=gained;
+ while(next.level<MAX_LEVEL&&next.xp>=xpNeeded(next.level)){next.xp-=xpNeeded(next.level);next.level++}
+ if(next.level>=MAX_LEVEL)next.xp=0;
+ if(activePet){
+  const v=next.expansion.petProgress[activePet];if(v.level<10){
+   v.xp+=2+t[3];while(v.level<10&&v.xp>=v.level*60){v.xp-=v.level*60;v.level++}if(v.level===10)v.xp=0;
   }
-  const promptEvent=deferred;deferred=null;installing=true;installButton.disabled=true;
-  try{
-   await promptEvent.prompt();const choice=await promptEvent.userChoice;
-   if(choice?.outcome==='accepted'){justInstalled=true;refreshInstall();showHint('✅ Instalacja zaakceptowana. Sprawdź ekran główny telefonu.');}
-   else showHint('Możesz zainstalować grę później przez menu przeglądarki.');
-  }catch(error){showHint('Skorzystaj z menu przeglądarki, aby zainstalować grę.')}
-  finally{installing=false;installButton.disabled=false}
+ }
+ for(const kind of ['daily','weekly']){
+  const def=QUESTS[kind].find(d=>d.id==='collect'),q=next.expansion.activity[kind];
+  if(q&&def)q.progress.collect=Math.min(def.target,(q.progress.collect||0)+1);
+ }
+ const boost=activePet==='cat'?1.25+petProgress.cat.level*.025:1;let r=Math.random(),sticker='';
+ for(const a of COLLECTIBLES28){if(!a.maps.includes(activeMap))continue;r-=a.weight*boost;if(r<0){
+  const stickers=next.expansion.addons28.stickers;const first=!(stickers[a.id]>0);stickers[a.id]=(stickers[a.id]||0)+1;
+  if(first)sticker=' · NOWY ZNACZEK '+a.icon+' '+a.name+'!';break;
+ }}
+ if(fetch)next.expansion.addons28.fetchReady=gameTime+Math.max(8000,20000-petProgress.dog.level*1000);
+ return {next,sticker,levelUp:next.level>prev,mission:next.mission===0};
+}
+function applySharedReward(next){
+ coins=next.coins;xp=next.xp;level=next.level;bag=next.bag;haul=next.haul;mission=next.mission;
+ applyProfile(next.profile);
+ for(const id of Object.keys(petProgress))Object.assign(petProgress[id],next.expansion.petProgress[id]);
+ activity.daily=next.expansion.activity.daily;activity.weekly=next.expansion.activity.weekly;
+ loadAddons28(next.expansion.addons28);
+}
+async function sharedCollect(it,fetch=false){
+ if(!it?.shared||!sharedReady||sharedBusy||sharedPolling&&sharedMap!==activeMap||cloudConflict||bag>=cap||it.taken||it.t===6&&level<20){clearCollect();toast('Opakowanie niedostępne');return}
+ if(!navigator.onLine){toast('Brak internetu — zbiórka online wstrzymana');return}
+ sharedBusy=true;sharedEpoch++;releaseControls();clearCollect();clearBin();el('pick').disabled=true;frameDirty=true;
+ const map=activeMap,uid=onlineUserId;
+ let confirmed=false,attempted=false;
+ try{
+  refreshQuests();queueCloudSave(true);
+  if(!await flushCloudSave(true)||cloudConflict||cloudPending)throw Error('Unsaved progress');
+  if(!onlineMode||onlineUserId!==uid||activeMap!==map||it.taken)throw Error('Map changed');
+  const expected=cloudRevision,reward=sharedMakeReward(it,fetch);
+  attempted=true;
+  const {data,error}=await cloudClient.rpc('kaucja_v30_claim',{p_map:map,p_slot:it.slot,p_generation:it.generation,p_revision:expected,p_next:reward.next});
+  if(error)throw error;
+  if(!data||!['ok','taken','full','range','locked','map','conflict'].includes(data.status))throw Error('Unknown response');
+  if(data.status==='conflict')throw Error('Save revision conflict');
+  if(data.status==='ok'){
+   if(data.revision!==expected+1)throw Error('Invalid revision');
+   if(!onlineMode||onlineUserId!==uid)return;
+   // No client-side reward before server confirms BOTH the bottle and updated save.
+   cloudPending=null;cloudRevision=data.revision;cloudLastSaved=Date.now();cloudUnlockAt=Date.now()+2500;
+   applySharedReward(reward.next);it.taken=true;
+   cloudSetStatus('☁️ Zapisano','Zbiórka i zapis potwierdzone przez serwer.');
+   toast((fetch?'🐶 Aport · ':'')+types[it.t][0]+' Zebrano • '+types[it.t][1]+' 💰'+(reward.levelUp?' · 🎉 Poziom '+level:'')+(reward.mission?' · 🏆 +100 za misję':'')+reward.sticker);
+   confirmed=true;sharedNotify();
+  }else if(data.status==='taken'){it.taken=true;toast('Ktoś był szybszy!');sharedNotify()}
+  else toast(data.status==='locked'?'🔒 Legendarna od poziomu 20':data.status==='full'?'Plecak pełny':'Nie można zebrać — podejdź bliżej.');
+ }catch(error){
+  if(attempted&&onlineMode&&onlineUserId===uid){
+   // Ambiguous response may mean a committed transaction. Stop writes and require a fresh authoritative save.
+   cloudConflict=true;clearTimeout(cloudTimer);cloudTimer=null;cloudPending=null;
+   cloudSetStatus('☁️ Odśwież zapis','Nie potwierdzono odpowiedzi serwera. Wróć do ekranu startowego i wczytaj zapis online, aby nie nadpisać możliwej zbiórki.');
+   toast('Sprawdź zapis online po ponownym zalogowaniu.');
+  }else toast('Nie zapisano postępu. Spróbuj ponownie po połączeniu.');
+ }finally{sharedBusy=false;el('pick').disabled=false;sharedNext=0;ui();updatePickUI();frameDirty=true}
+ if(confirmed&&!fetch&&activePet==='dog'&&petProgress.dog.level>=3&&bag<cap&&gameTime>=addons28.fetchReady){
+  const candidates=items.filter(b=>b.shared&&!b.taken&&b.t<=1&&Math.abs(b.x-p.x)<collectRange()+20).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x));
+  if(candidates.length)void sharedCollect(candidates[0],true);
+ }
+}
+function sharedOpenChat(){
+ if(!onlineMode||!playing||sharedBusy)return;
+ releaseControls();el('mapChatPanel').style.display='block';el('mapChatText').focus();el('mapChatFeedback').textContent='Wiadomość zobaczą gracze na tej mapie przez 8 sekund.';
+}
+async function sharedSendChat(){
+ if(!onlineMode||!sharedReady||cloudConflict){el('mapChatFeedback').textContent='Czat wymaga aktywnej wspólnej mapy.';return}if(sharedChatBusy)return;if(Date.now()<sharedChatNext){el('mapChatFeedback').textContent='Odczekaj 3 sekundy między wiadomościami.';return}
+ const input=el('mapChatText'),body=input.value.trim().replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,'');
+ if(!body||Array.from(body).length>100){el('mapChatFeedback').textContent='Wpisz maksymalnie 100 znaków.';return}
+ sharedChatBusy=true;el('mapChatSend').disabled=true;
+ try{
+  const map=activeMap,epoch=sharedEpoch;
+  const {data,error}=await cloudClient.rpc('kaucja_v30_chat',{p_map:map,p_sid:mpSessionId,p_body:body});
+  if(error)throw error;
+  if(data!==true)throw Error('Nie wysłano');
+  if(epoch===sharedEpoch&&activeMap===map){input.value='';sharedMessages.set(mpSessionId,{body,until:Date.now()+8000});sharedNotify();sharedChatNext=Date.now()+3000;closePanel('mapChatPanel');frameDirty=true}
+ }catch(error){el('mapChatFeedback').textContent=/wait/i.test(error?.message||'')?'Odczekaj 3 sekundy między wiadomościami.':sharedError(error)}
+ finally{sharedChatBusy=false;el('mapChatSend').disabled=false}
+}
+function drawSharedBubble(sid,x,y){
+ const m=sharedMessages.get(sid);if(!m||m.until<=Date.now())return;
+ ctx.save();ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+ const max=Math.min(190,W-14),lines=[];let line='';
+ for(const ch of Array.from(m.body)){if(line&&ctx.measureText(line+ch).width>max-15){lines.push(line);line=''}line+=ch}
+ if(line)lines.push(line);
+ const w=Math.min(max,Math.max(50,...lines.map(s=>ctx.measureText(s).width+16))),h=lines.length*16+12;
+ x=Math.max(w/2+4,Math.min(W-w/2-4,x));y=Math.max(h+5,y);
+ rr(ctx,x-w/2,y-h,w,h,9,'#f6fff4');ctx.fillStyle='#f6fff4';ctx.beginPath();ctx.moveTo(x-6,y-1);ctx.lineTo(x+6,y-1);ctx.lineTo(x,y+7);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#163a33';lines.forEach((s,i)=>ctx.fillText(s,x,y-h+12+i*16));ctx.restore();
+}
+function sharedInit(){
+ el('mapChatBtn').addEventListener('click',sharedOpenChat);
+ el('mapChatForm').addEventListener('submit',e=>{e.preventDefault();void sharedSendChat()});
+ addEventListener('offline',()=>{if(onlineMode){sharedClear();sharedStatus('⚠️ Brak internetu')}});
+ addEventListener('online',()=>{if(onlineMode){sharedNext=0;void sharedPoll()}});
+}
+
+ui();updatePickUI();resize();initOnline();mpInit();miniInit();socialInit();sharedInit();el('dailyBonusClaim').addEventListener('click',()=>void claimDailyBonus());requestAnimationFrame(loop);
+
+
+// PWA 3.0: stable entry, explicit Safari installation and no destructive storage reset.
+(function initKaucjaPWA(){
+ const nav=window.navigator,button=document.getElementById('pwaInstall'),hint=document.getElementById('pwaInstallHint'),refresh=document.getElementById('pwaRefresh');
+ const supported=window.isSecureContext&&'serviceWorker' in nav&&/^https?:$/.test(location.protocol);
+ const apple=/iPhone|iPad|iPod/i.test(nav.userAgent)||nav.platform==='MacIntel'&&nav.maxTouchPoints>1;
+ const installed=()=>nav.standalone===true||window.matchMedia?.('(display-mode: standalone)').matches;
+ let deferred=null,registration=null,installing=false;
+ const canonical=new URL('./Kaucja.html',location.href);
+ function show(message){hint.textContent=message;hint.hidden=!message}
+ function updateUi(){button.hidden=!supported||installed();refresh.hidden=!supported}
+ updateUi();
+ if(!supported)return;
+ if(apple&&!installed())show('iPhone/iPad: otwórz tę stronę w Safari, wybierz Udostępnij (kwadrat ze strzałką) → Do ekranu początkowego → Dodaj. Jeśli jest opcja „Otwórz jako aplikację internetową”, włącz ją.');
+ addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferred=event;updateUi()});
+ addEventListener('appinstalled',()=>{deferred=null;button.hidden=true;show('✅ Gotowe! Uruchom Kaucję z nowej ikony.')});
+ button.addEventListener('click',async()=>{
+  if(installing||installed())return;
+  if(location.pathname!==canonical.pathname){canonical.searchParams.set('pwa-update','300');location.assign(canonical.href);return}
+  if(!deferred){show(apple?'W Safari naciśnij Udostępnij → Do ekranu początkowego → Dodaj. Włącz „Otwórz jako aplikację internetową”, jeśli widzisz tę opcję.':'W Chrome wybierz menu ⋮ → Dodaj do ekranu głównego → Zainstaluj.');return}
+  installing=true;button.disabled=true;
+  const event=deferred;deferred=null;
+  try{await event.prompt();const choice=await event.userChoice;if(choice.outcome==='accepted'){button.hidden=true;show('✅ Instalacja zaakceptowana. Uruchom z nowej ikony.')}else show('Możesz zainstalować grę później.')}catch(e){show('Użyj menu przeglądarki do instalacji.')}
+  finally{installing=false;button.disabled=false}
  });
- nav.serviceWorker.register('./kaucja-sw.js',{scope:'./',updateViaCache:'none'}).then(registration=>{
-  // Update check does not interrupt a round or reload the active page.
-  registration.update?.().catch(()=>{});
- }).catch(error=>{
-  // Partial upload, offline first visit, or unsupported policy: normal game still works.
-  console.warn('Kaucja PWA: service worker unavailable',error);
+ refresh.addEventListener('click',async()=>{
+  refresh.disabled=true;show('Sprawdzam aktualizację…');
+  try{await registration?.update()}catch(e){}
+  canonical.searchParams.set('pwa-update','300');canonical.searchParams.set('update',String(Date.now()));location.replace(canonical.href);
  });
+ nav.serviceWorker.register('./kaucja-sw.js',{scope:'./',updateViaCache:'none'}).then(reg=>{registration=reg;return reg.update()}).catch(()=>{show('Nie udało się podłączyć aktualizacji offline. Sprawdź internet i czy wszystkie pliki są na GitHub.')});
 })();
+
 
 </script>
 </body>
