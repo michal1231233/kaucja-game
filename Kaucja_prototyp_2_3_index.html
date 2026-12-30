@@ -1,0 +1,1685 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>KAUCJA 2.3 — Bottle Hunter</title>
+
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#79cfff;font-family:Arial,sans-serif;color:#fff}
+#app{height:100%;width:min(100vw,1200px);margin:auto;position:relative;overflow:hidden;background:#8fdcff}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto}
+button{font:inherit}
+.hud{position:absolute;inset:0;pointer-events:none}
+.card{background:rgba(13,28,47,.88);border:1px solid rgba(255,255,255,.25);box-shadow:0 6px 22px rgba(0,0,0,.24);backdrop-filter:blur(7px);border-radius:16px}
+#profile{position:absolute;top:8px;left:8px;width:205px;padding:7px;display:flex;gap:8px;align-items:center}
+.avatar{width:47px;height:47px;border-radius:50%;background:linear-gradient(145deg,#f3c6a5,#92593c);display:grid;place-items:center;font-size:28px;border:2px solid #fff4}
+.small{font-size:10px;opacity:.78}.big{font-size:18px;font-weight:900}
+.bar{height:7px;background:#334155;border-radius:10px;overflow:hidden;margin-top:4px}.bar i{display:block;width:12%;height:100%;background:#32d583}
+#mission{position:absolute;top:8px;left:50%;transform:translateX(-50%);padding:8px 13px;min-width:225px;text-align:center}
+#money{position:absolute;top:8px;right:8px;padding:8px 11px;font-weight:900}
+#bag{position:absolute;left:8px;top:66px;padding:7px 11px;font-weight:800}
+.topBtn{position:absolute;top:66px;padding:8px 10px;border:0;color:#fff;pointer-events:auto;font-weight:800}
+#mapBtn{right:8px}#profileBtn{right:94px}#charBtn{right:180px}
+#hint{position:absolute;left:50%;top:47%;bottom:auto;transform:translate(-50%,-50%);width:max-content;max-width:86%;padding:8px 12px;font-size:14px;line-height:1.35;font-weight:800;opacity:0;transition:opacity .2s;white-space:normal;text-align:center;pointer-events:none;z-index:4}
+#controls{touch-action:none;position:absolute;left:0;right:0;bottom:0;height:130px;pointer-events:none}
+#joy{touch-action:none;position:absolute;left:15px;bottom:13px;width:94px;height:94px;border-radius:50%;background:rgba(8,21,36,.58);border:2px solid rgba(255,255,255,.4);pointer-events:auto;display:grid;place-items:center}
+#joy:after{content:"";width:43px;height:43px;border-radius:50%;background:rgba(255,255,255,.82);box-shadow:0 3px 12px #0005}
+.moveBtn{position:absolute;bottom:30px;width:55px;height:55px;border-radius:16px;background:rgba(8,21,36,.78);border:2px solid rgba(255,255,255,.35);color:#fff;font-size:27px;display:grid;place-items:center;pointer-events:auto;touch-action:none;user-select:none}.moveBtn:active{transform:scale(.94)}
+#moveLeft{left:122px}#moveRight{left:184px}
+.actions{position:absolute;right:13px;bottom:12px;display:grid;grid-template-columns:repeat(3,62px);gap:8px;pointer-events:auto}
+.ctrl{width:62px;height:50px;border:0;border-radius:16px;background:rgba(8,21,36,.82);color:white;font-weight:900;font-size:12px;box-shadow:0 4px 0 #070b13}
+.ctrl:active{transform:translateY(3px);box-shadow:0 1px 0 #070b13}
+.pick{height:108px;grid-row:span 2;font-size:16px;background:#16a34a}
+.sprint{background:#0ea5e9}
+.panel{display:none;position:absolute;inset:6% 6%;z-index:20;padding:18px;overflow:auto;background:rgba(9,20,36,.97);border:1px solid #64748b;border-radius:24px;box-shadow:0 20px 70px #0008}
+.panel h2{margin:0 0 14px}.close{float:right;border:0;border-radius:10px;padding:8px 12px;background:#ef4444;color:white;font-weight:900}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;margin:7px 0;background:#1d2b42;border-radius:14px}
+.buy{border:0;border-radius:10px;padding:8px 11px;background:#fbbf24;font-weight:900}
+.mapChoice{display:block;width:100%;padding:15px;margin:9px 0;border:0;border-radius:15px;background:#334155;color:#fff;text-align:left;font-weight:900}
+.mapChoice.active{background:#166534}
+#start{position:absolute;inset:0;z-index:30;background:linear-gradient(180deg,#69cdfc 0%,#dff8ff 58%,#6ab96a 100%);display:flex;align-items:center;justify-content:center;padding:18px}
+.startBox{width:min(470px,94%);padding:27px;text-align:center;background:rgba(8,20,36,.94);border-radius:28px;box-shadow:0 25px 80px #0008}
+.logo{font-size:52px;font-weight:1000;letter-spacing:4px}.tag{opacity:.82;margin-bottom:20px}
+.startBtn{width:100%;padding:16px;border:0;border-radius:16px;background:#22c55e;color:#fff;font-size:21px;font-weight:1000}
+.version{margin-top:12px;font-size:11px;opacity:.5}
+@media(max-width:700px){
+ #profile{width:168px}.avatar{width:40px;height:40px;font-size:23px}
+ #mission{min-width:175px;font-size:11px}
+ #money{font-size:12px}
+ #bag{top:60px;font-size:12px}
+ .topBtn{font-size:10px;padding:7px 8px}
+ #mapBtn{top:58px}.topBtn#profileBtn{right:88px}.topBtn#charBtn{right:166px}
+}
+@media(max-height:500px){
+ #controls{height:112px}
+ #joy{width:80px;height:80px;bottom:8px}.moveBtn{bottom:20px;width:48px;height:48px}
+ #moveLeft{left:105px}#moveRight{left:159px}
+ .actions{bottom:8px;right:8px;grid-template-columns:repeat(3,56px);gap:6px}.ctrl{width:56px;height:43px}.pick{height:92px}
+}
+
+/* KAUCJA 1.1 — Candy 3D UI */
+:root{--candy:#7be7ff;--mint:#66e6a8;--pink:#ff8acb;--violet:#8e86ff}
+.mapPanel{position:absolute;right:14px;top:104px;width:180px;height:118px;border-radius:20px;
+background:rgba(15,35,65,.82);border:2px solid rgba(255,255,255,.28);box-shadow:0 10px 28px rgba(0,0,0,.25);
+overflow:hidden;z-index:20;backdrop-filter:blur(8px)}
+.mapPanel .mapTitle{font-weight:900;font-size:12px;padding:8px 10px;color:#fff;letter-spacing:.5px}
+.mapCanvas{position:absolute;left:8px;right:8px;top:30px;bottom:8px;border-radius:13px;
+background:linear-gradient(180deg,#8fe9ff 0 42%,#9ee79d 42% 72%,#7dcf7a 72%);
+overflow:hidden}
+.mapCanvas i{position:absolute;display:block;border-radius:4px;box-shadow:inset 0 2px 0 rgba(255,255,255,.35)}
+.mapRoad{left:0;right:0;top:52%;height:18px;background:#aeb8c2}
+.mapRoad:after{content:"";position:absolute;left:0;right:0;top:7px;border-top:2px dashed #fff}
+.mapB1{left:10px;top:8px;width:34px;height:22px;background:#ffb36b}
+.mapB2{left:52px;top:6px;width:43px;height:28px;background:#a994ff}
+.mapB3{right:10px;top:9px;width:39px;height:25px;background:#67d8c0}
+.mapPark{left:10px;bottom:7px;width:72px;height:24px;background:#78c978}
+.mapShop{right:12px;bottom:8px;width:40px;height:22px;background:#ff7f8e}
+.mapKiosk{right:57px;bottom:8px;width:15px;height:22px;background:#62d89b}
+.mapPlayer{position:absolute;width:9px!important;height:9px!important;background:#fff!important;border:3px solid #6f6cff;border-radius:50%!important;z-index:5;box-shadow:0 0 10px #fff}
+@media(max-width:700px){.mapPanel{width:150px;height:100px;top:92px}.mapPanel .mapTitle{font-size:11px;padding:6px 8px}.mapCanvas{top:26px}}
+
+/* 1.3: responsive overlay; gameplay stays above the controls. */
+#app{isolation:isolate;width:100%;max-width:1200px;height:100dvh}
+#game{z-index:0}.hud{z-index:2}.mapPanel{z-index:1;pointer-events:none}
+#start{z-index:30}.panel{z-index:20;overscroll-behavior:contain}
+#controls{height:142px;background:linear-gradient(transparent,rgba(16,30,44,.65));}
+#joy{width:94px;height:94px;left:14px;bottom:20px}
+#joy:after{transform:translateX(var(--jx,0px))}
+.moveBtn{width:60px;height:60px;bottom:35px}
+#moveLeft{left:122px}#moveRight{left:190px}
+.actions{grid-template-columns:repeat(3,68px);gap:8px;bottom:17px}
+.ctrl{width:68px;height:52px;font-size:12px;touch-action:none}.pick{height:112px}
+#profile{width:175px}.topBtn{top:68px}
+@media(max-width:600px){
+ #profile{left:8px;top:8px;width:143px}.avatar{width:34px;height:34px;font-size:20px}.big{font-size:15px}
+ #money{right:8px;top:8px;font-size:14px}
+ #bag{left:auto;right:8px;top:43px;padding:5px 8px}
+ #mission{left:8px;top:64px;transform:none;min-width:0;width:calc(100% - 16px);font-size:11px;padding:6px;display:flex;justify-content:center;gap:8px}
+ #mission br{display:none}
+ .topBtn,#mapBtn,.topBtn#profileBtn,.topBtn#charBtn{top:99px;font-size:11px;padding:8px 9px}
+ #mapBtn{right:8px}.topBtn#profileBtn{right:92px}.topBtn#charBtn{right:178px}
+ .mapPanel{right:8px;top:138px;width:124px;height:80px}.mapB3,.mapPark{display:none}
+ #controls{height:145px}#joy{width:76px;height:76px;left:12px;bottom:13px}#joy:after{width:34px;height:34px}
+ .moveBtn{height:49px;width:49px;bottom:89px}#moveLeft{left:12px}#moveRight{left:67px}
+ .actions{right:10px;bottom:13px;grid-template-columns:repeat(3,60px);gap:7px}.ctrl{width:60px;height:56px}.pick{height:119px}
+ .panel{inset:3% 3%;padding:12px}.panel h2{font-size:19px}.row{padding:9px;gap:6px}.buy{font-size:12px;padding:8px}
+ #charPanel>div[style*="grid-template-columns"],#profilePanel>div[style*="130px"]{display:flex!important;flex-direction:column;align-items:stretch}
+ #creatorPreview{max-width:180px;margin:auto}#nickInput{min-width:0}
+}
+@media(max-height:500px) and (min-width:601px){
+ #controls{height:112px}#joy{width:80px;height:80px;bottom:10px}.moveBtn{bottom:25px;width:58px;height:58px}#moveLeft{left:106px}#moveRight{left:172px}
+ .actions{bottom:9px;grid-template-columns:repeat(3,65px)}.ctrl{width:65px;height:43px}.pick{height:94px}
+ .mapPanel{width:135px;height:83px;top:104px}
+}
+
+/* 1.4 — companion shop, compact on touch screens. */
+.petSection{margin-top:22px;border-top:1px solid #465875;padding-top:16px}
+.petSection h3{margin:0 0 6px;font-size:19px}
+.petIntro{color:#c6d6e8;font-size:13px;margin:0 0 12px;line-height:1.45}
+.petRow{align-items:center;min-height:74px}
+.petIcon{display:grid;place-items:center;flex:0 0 48px;height:48px;border-radius:13px;background:#d4edf1;color:#1b3341;font-size:29px}
+.petInfo{flex:1;min-width:0}.petInfo b{display:block;font-size:15px}.petInfo small{color:#b7c8dc;font-size:12px;line-height:1.3}
+.petBuy{min-width:86px;min-height:39px;white-space:nowrap}.petBuy.active{background:#22c55e;color:#092918}.petBuy:disabled{opacity:.55}
+.petMessage{min-height:22px;color:#b5edcb;font-weight:700;font-size:13px;margin:9px 0 0;line-height:1.4}
+#shopBalance{color:#fcd34d;font-weight:800;margin:0 0 13px}
+#shopPanel .close{position:sticky;top:0;z-index:1}
+@media(max-width:600px){.petIcon{flex-basis:40px;height:40px;font-size:24px}.petBuy{min-width:79px}.petRow{min-height:66px}}
+/* 1.5 — readable collection progress on the existing touch button. */
+#pick .pickCounter{display:block;font-size:12px;line-height:1.15;font-weight:900;color:#e3ffe9;margin-top:5px;min-height:14px}
+#pick .pickTrack{display:block;height:4px;width:70%;margin:4px auto 0;border-radius:4px;background:#ffffff35;overflow:hidden}
+#pick .pickTrack[hidden]{display:none}
+#pickFill{display:block;height:100%;width:0;background:#f8e077;transition:width .1s linear}
+#pick.collecting{background:#087e4d}#pick.depositReady{background:#1d73a0}
+.petBuy{min-width:94px}
+@media(max-height:500px) and (min-width:601px){#pick .pickCounter{margin-top:3px}#pick .pickTrack{margin-top:3px}}
+/* 1.6: keep messages above the character on short landscape screens. */
+@media (max-height:500px) and (orientation:landscape){#hint{top:33%;max-width:65%;font-size:13px}}
+/* 1.7 — distinct gear tiers while keeping the mobile shop compact. */
+.gearSection{margin-top:22px;border-top:1px solid #465875;padding-top:16px}
+.gearSection h3{margin:0 0 6px;font-size:19px}
+.gearActive{margin:8px 0 10px;padding:8px 11px;background:#10273e;border:1px solid #42667d;border-radius:11px;font-size:13px;font-weight:800;color:#d4f4ff}
+.gearBasic{background:linear-gradient(145deg,#e1e9d8,#92b78f)}
+.gearPro{background:linear-gradient(145deg,#c2e6ff,#68a6e5)}
+.gearLegend{background:linear-gradient(145deg,#ffedb3,#e7a236)}
+.gearRow.activeGear{outline:2px solid #3dd99d;background:#194536}
+.gearRow .petInfo small{display:block;line-height:1.35}.gearStatus{font-size:11px;color:#b8d2df;margin-top:3px}
+#profileGlove{text-align:right;font-size:14px}
+/* 1.8 — map progression, readable unlock states and map-specific minimap colors. */
+.mapChoice{display:flex;align-items:center;gap:12px;min-height:78px;text-align:left;background:#253750;outline:1px solid #53677d;padding:12px}
+.mapChoice.active{background:#145a42;outline:2px solid #48dfa7}.mapChoice.locked{background:#243148;color:#bac6d6}
+.mapThumb{display:grid;place-items:center;flex:0 0 49px;height:49px;border-radius:12px;font-size:26px;background:#d3ebff}
+.mapChoice[data-zone="park"] .mapThumb{background:#b4edaf}.mapChoice[data-zone="industrial"] .mapThumb{background:#edcba4}.mapChoice[data-zone="center"] .mapThumb{background:#d6d1ff}
+.mapText{flex:1;min-width:0}.mapText b{display:block;font-size:15px;line-height:1.2}.mapText small{display:block;font-weight:600;color:#d0dbe7;padding-top:5px;font-size:12px;line-height:1.25}
+.mapState{font-size:11px;font-weight:800;max-width:84px;text-align:right;color:#c9e8d9;flex:0 0 auto}.mapChoice.locked .mapState{color:#e5c798}
+#mapMessage{min-height:20px;margin-top:8px;font-size:13px;font-weight:700;color:#fcdc9d}
+#miniMap[data-map="park"] .mapCanvas{background:linear-gradient(180deg,#b2edff 0 35%,#9ee79d 35% 72%,#61b86c 72%)}
+#miniMap[data-map="park"] .mapRoad{background:#dac39a}#miniMap[data-map="park"] .mapB1,#miniMap[data-map="park"] .mapB2,#miniMap[data-map="park"] .mapB3{background:#38a35c;border-radius:50%}
+#miniMap[data-map="industrial"] .mapCanvas{background:linear-gradient(180deg,#b5dce7 0 38%,#e0c49f 38% 72%,#a7acb3 72%)}
+#miniMap[data-map="industrial"] .mapB1,#miniMap[data-map="industrial"] .mapB2,#miniMap[data-map="industrial"] .mapB3{background:#a57254}
+#miniMap[data-map="center"] .mapCanvas{background:linear-gradient(180deg,#a4d8ff 0 35%,#c6c5e1 35% 72%,#bbc7d3 72%)}
+#miniMap[data-map="center"] .mapB1,#miniMap[data-map="center"] .mapB2,#miniMap[data-map="center"] .mapB3{background:#796ab0}
+@media(max-width:600px){.mapChoice{gap:8px;padding:9px}.mapThumb{flex-basis:39px;height:39px;font-size:23px}.mapText b{font-size:14px}.mapState{max-width:65px;font-size:10px}}
+/* 1.9 — iOS/Safari: controls must not behave like selectable webpage text. */
+html,body,#app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none;-webkit-tap-highlight-color:transparent}
+#app input,#app textarea,#app [contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;-webkit-user-drag:auto;touch-action:auto;font-size:16px!important}
+#app button{touch-action:manipulation;-webkit-appearance:none;appearance:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#app #game,#app #joy,#app #controls,#app .moveBtn,#app .ctrl,#app .topBtn,#app #startBtn{touch-action:none}
+#app .panel{touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+/* Draw control arrows as shapes rather than selectable emoji/text. */
+#app .moveBtn::before{content:"";display:block;width:0;height:0;border-top:11px solid transparent;border-bottom:11px solid transparent}
+#app #moveLeft::before{border-right:16px solid #fff;margin-left:-3px}
+#app #moveRight::before{border-left:16px solid #fff;margin-right:-3px}
+@media (max-width:600px){#app .moveBtn::before{border-top-width:9px;border-bottom-width:9px}#app #moveLeft::before{border-right-width:14px}#app #moveRight::before{border-left-width:14px}}
+@supports not (height:100dvh){#app{height:100%}}
+/* 2.0: compact, readable needs meters and the shop's first section. */
+#needsHud{position:absolute;left:8px;top:104px;width:min(356px,calc(100% - 205px));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:8px 9px;border-radius:13px;pointer-events:none}
+.needMeter{min-width:0}.needLabel{display:flex;align-items:center;justify-content:space-between;gap:3px;white-space:nowrap;font-size:10px;font-weight:800;line-height:1.2;color:#edf5ff}
+.needLabel b{font-size:10px;font-variant-numeric:tabular-nums;color:#fff}.needTrack{height:6px;border-radius:5px;overflow:hidden;background:#405267;margin-top:5px}
+.needTrack i{display:block;width:100%;height:100%;border-radius:5px;transition:width .14s linear;background:var(--need-color)}
+.needMeter.low .needTrack i{background:#ff6363}.needMeter.low .needLabel b{color:#ffb6b6}
+#staminaMeter{--need-color:#69d988}#satietyMeter{--need-color:#ffbe69}#hydrationMeter{--need-color:#57d3ff}
+#sprint.sprintUnavailable{background:#456071;color:#d4e4ee}#sprint.sprintActive{background:#11a3d8;box-shadow:0 4px 0 #04546c}
+.supplySection{margin:8px 0 20px;padding:0 0 13px;border-bottom:1px solid #465875}.supplySection h3{margin:0 0 8px;font-size:19px}
+.supplyStatus{font-size:13px;font-weight:800;color:#d6e9f2;margin:5px 0 8px}.supplyIntro{font-size:12px;color:#bed1e4;margin:0 0 8px;line-height:1.35}
+.supplyRow{min-height:56px;padding:9px 11px}.supplyIcon{flex:0 0 35px;height:35px;font-size:23px;border-radius:10px;background:#d9ebd2}.supplyDrink{background:#c9e8ff}
+.supplyRow .petInfo b{font-size:14px}.supplyRow .petInfo small{font-size:12px}.supplyBuy{min-width:62px;min-height:37px;white-space:nowrap}.supplyBuy.fullSupply{background:#45576b;color:#dce7ef}
+#supplyMessage{min-height:19px;color:#b8f2d3;font-size:13px;font-weight:800;margin:8px 0 0;line-height:1.3}
+@media (max-width:600px){#needsHud{top:138px;left:8px;right:8px;width:auto;gap:5px;padding:8px 7px}.needLabel,.needLabel b{font-size:9.5px}.mapPanel{top:188px}.supplyRow{padding:7px 8px}.supplyIcon{flex-basis:33px;height:33px;font-size:21px}}
+@media (max-width:360px){#needsHud{gap:4px;padding:7px 6px}.needLabel,.needLabel b{font-size:9px}}
+@media (max-height:500px) and (min-width:601px){#needsHud{top:104px;width:min(335px,calc(100% - 155px))}}
+/* 2.1: keep the help button with the player and the wallet/bag side by side. */
+#topStatus{position:absolute;top:8px;left:8px;right:8px;display:flex;align-items:center;gap:7px;pointer-events:none}
+#topStatus #profile{position:static;inset:auto;flex:0 1 175px;width:auto;min-width:110px}
+#profile .avatar{flex:0 0 auto}#profile>div:nth-child(2){min-width:0;flex:1}#profile .big{white-space:nowrap}
+#app #help{flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;pointer-events:auto;touch-action:none;color:#fff;font-size:19px;font-weight:900;padding:0;border-radius:12px;background:#1a3e62E8}
+#walletGroup{margin-left:auto;display:flex;gap:5px;align-items:center;justify-content:flex-end;min-width:0}
+#walletGroup #money,#walletGroup #bag{position:static;inset:auto;display:flex;align-items:center;gap:4px;padding:8px 10px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:900;font-size:15px}
+/* The freed bottom slot is filled by a wider sprint control. */
+.actions{grid-template-areas:'jump shop pick' 'sprint sprint pick'}
+#jump{grid-area:jump}#shop{grid-area:shop}#pick{grid-area:pick}#sprint{grid-area:sprint;width:100%}
+@media (max-width:600px){
+ #topStatus{gap:4px}#topStatus #profile{flex:0 1 136px;min-width:98px;padding:6px;gap:4px}
+ #profile .avatar{width:31px;height:31px;font-size:19px}#profile .big{font-size:13px}
+ #app #help{flex-basis:29px;width:29px;height:32px;font-size:17px;border-radius:11px}
+ #walletGroup{gap:4px}#walletGroup #money,#walletGroup #bag{padding:7px 6px;font-size:12px;gap:3px}
+}
+@media (min-width:601px) and (max-width:760px){#mission{top:72px;left:8px;transform:none;min-width:0;width:calc(100% - 285px);padding:6px;display:flex;justify-content:center;gap:6px;font-size:11px}#mission br{display:none}}
+@media(max-width:360px){#topStatus #profile{flex-basis:104px;min-width:86px;padding:5px}#profile .avatar{width:26px;height:26px;font-size:16px}#profile .small{font-size:8px}#profile .big{font-size:11px}#app #help{flex-basis:28px;width:28px}#walletGroup #money,#walletGroup #bag{padding:7px 4px;font-size:11px;gap:2px}}
+/* 2.2 — activity journal, unobtrusive world information and home preview. */
+#mission{color:white;pointer-events:auto;cursor:pointer;touch-action:manipulation;font-family:inherit}
+#mission b{white-space:nowrap}#missionText{white-space:nowrap}
+#worldInfo{position:absolute;left:8px;top:153px;max-width:min(350px,calc(100% - 205px));font-size:11px;font-weight:800;padding:7px 10px;line-height:1.35;pointer-events:none}
+#worldEvent{color:#fee6a0;display:block;font-size:10px;min-height:0}
+#worldEvent:empty{display:none}
+#journalPanel .close{position:sticky;top:0;z-index:2}
+.journalTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;clear:both;margin:12px 0}
+.journalTabs button{border:1px solid #536a83;background:#253750;color:#e6f4ff;border-radius:12px;font-weight:800;padding:12px 4px;min-height:42px}
+.journalTabs button.active{background:#166448;border-color:#53d8aa;color:#fff}
+.journalSection[hidden]{display:none}
+.journalIntro{color:#c3d6e5;line-height:1.45;font-size:13px;margin:6px 0 12px}
+.journalSection h3{margin:18px 0 7px;font-size:17px}
+.journalRow .petInfo small{display:block;color:#b9cddd;line-height:1.4;margin-top:3px}
+.journalRow .buy{white-space:normal;flex:0 0 auto;min-width:60px;min-height:36px}
+.journalRow .buy:disabled,.homeActions .buy:disabled{background:#485969;color:#d4e0ea;opacity:.65}
+.journalRow .bar{margin-top:7px}.journalStatus{color:#b4edcf;font-size:13px;font-weight:800;min-height:18px;line-height:1.4}
+#homeCanvas{position:relative;display:block;width:100%;height:auto;max-height:250px;object-fit:contain;inset:auto;border-radius:14px;background:#d3edff;border:1px solid #56748a}
+.homeActions{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+.homeActions button{flex:1;min-width:108px;padding:10px;min-height:40px}
+#pick.contextReady{background:#866827}#pick.restReady{background:#3d759b}#pick.restReady #pickLabel{font-size:10px}
+#profileTitle{margin-top:8px;color:#fcdc94;font-size:13px;font-weight:800}
+@media(max-width:600px){
+ #worldInfo{top:192px;max-width:calc(100% - 144px);font-size:10px;padding:6px 8px}
+ #worldEvent{font-size:10px}
+ #mission{gap:5px;font-size:10px}
+ .journalRow{gap:6px;padding:9px}.journalRow .petInfo b{font-size:14px}
+ .journalTabs button{font-size:11px}.journalStatus{font-size:12px}
+}
+@media(max-height:500px) and (min-width:601px){
+ #worldInfo{top:190px;left:auto;right:8px;max-width:145px;font-size:10px;padding:5px 7px}
+}
+/* 2.3 — ownership feedback and stable compact controls. */
+#capToggle:disabled,#capBuy:disabled{background:#46576b;color:#dfe7ef;cursor:default}
+.startBox{max-height:calc(100% - 12px);overflow:auto}
+@media (max-width:360px) {
+  #walletGroup #money,#walletGroup #bag{font-size:10px;padding:7px 3px}
+  .actions{right:7px;grid-template-columns:repeat(3,56px);gap:5px}
+  .ctrl{width:56px}.pick{height:117px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="miniMap" class="mapPanel" aria-label="Mapa osiedla" data-map="estate">
+  <div class="mapTitle" id="miniMapTitle">🗺️ OSIEDLE</div>
+  <div class="mapCanvas">
+    <i class="mapRoad"></i><i class="mapB1"></i><i class="mapB2"></i><i class="mapB3"></i>
+    <i class="mapPark"></i><i class="mapShop"></i><i class="mapKiosk"></i><i class="mapPlayer" id="miniPlayer"></i>
+  </div>
+</div>
+<canvas id="game"></canvas>
+
+<div id="start">
+  <div class="startBox">
+    <div class="logo">KAUCJA</div>
+    <div class="tag" id="startTag">BOTTLE HUNTER • OSIEDLE</div>
+    <p>Odkrywaj mapy, zbieraj opakowania, wracaj do kaucjomatu i rozwijaj swoją postać.</p>
+    <button class="startBtn" id="startBtn">▶ GRAJ</button>
+    <div class="version">PROTOTYP 2.3</div>
+  </div>
+</div>
+
+<div class="hud">
+  <div id="topStatus">
+    <div id="profile" class="card">
+      <div class="avatar">🧑</div>
+      <div><div class="small">GRACZ</div><div class="big">Poziom <span id="level">1</span></div><div class="bar"><i id="xpbar"></i></div></div>
+    </div>
+    <button id="help" class="card" type="button" aria-label="Pomoc i instrukcja">?</button>
+    <div id="walletGroup">
+      <div id="bag" class="card">🎒 <span id="bagText">0/20</span></div>
+      <div id="money" class="card">💰 <span id="coins">0</span></div>
+    </div>
+  </div>
+  <button id="mission" class="card" type="button" aria-label="Otwórz dziennik aktywności"><b>🎯 MISJA</b><br><span id="missionText">Zbierz 10 rzeczy • 0/10</span> ›</button>
+  <button id="mapBtn" class="card topBtn">🗺️ MAPA</button><button id="profileBtn" class="card topBtn">👤 PROFIL</button><button id="charBtn" class="card topBtn">🧍 POSTAĆ</button>
+  <div id="needsHud" class="card" aria-label="Stan postaci">
+    <div class="needMeter" id="staminaMeter" role="progressbar" aria-label="Kondycja" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div class="needLabel"><span>⚡ Kondycja</span><b id="staminaValue">100%</b></div><div class="needTrack"><i id="staminaFill"></i></div></div>
+    <div class="needMeter" id="satietyMeter" role="progressbar" aria-label="Sytość" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div class="needLabel"><span>🍎 Sytość</span><b id="satietyValue">100%</b></div><div class="needTrack"><i id="satietyFill"></i></div></div>
+    <div class="needMeter" id="hydrationMeter" role="progressbar" aria-label="Nawodnienie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div class="needLabel"><span>💧 Nawodn.</span><b id="hydrationValue">100%</b></div><div class="needTrack"><i id="hydrationFill"></i></div></div>
+  </div>
+  <div id="worldInfo" class="card"><span id="worldTime">☀️ Dzień</span><span id="worldEvent"></span></div>
+  <div id="hint" class="card">Podejdź bliżej i naciśnij ZBIERZ</div>
+
+  <div id="controls">
+    <div id="joy" aria-label="Joystick"></div>
+    <button class="moveBtn" id="moveLeft" type="button" aria-label="Idź w lewo"></button>
+    <button class="moveBtn" id="moveRight" type="button" aria-label="Idź w prawo"></button>
+    <div class="actions">
+      <button class="ctrl" id="jump">⬆<br>SKOK</button>
+      <button class="ctrl" id="shop">🛒<br>SKLEP</button>
+      <button class="ctrl pick" id="pick" aria-label="Zbierz"><span id="pickIcon">✋</span><br><span id="pickLabel">ZBIERZ</span><span id="pickCounter" class="pickCounter"></span><span id="pickTrack" class="pickTrack" hidden aria-hidden="true"><i id="pickFill"></i></span></button>
+      <button class="ctrl sprint" id="sprint">🏃<br>BIEG</button>
+    </div>
+  </div>
+</div>
+
+<div id="shopPanel" class="panel">
+<button class="close" onclick="closePanel('shopPanel')">ZAMKNIJ</button>
+<h2>🛒 Sklep</h2>
+<p id="shopBalance">💰 0 monet</p><p id="discountInfo" class="journalIntro"></p>
+<section class="supplySection" aria-labelledby="supplyHeading">
+ <h3 id="supplyHeading">🍎 Jedzenie i napoje</h3>
+ <div id="supplyStatus" class="supplyStatus">Sytość 100% · Nawodnienie 100%</div>
+ <p class="supplyIntro">Zakup od razu zaspokaja potrzeby postaci. Pełny pasek nie wymaga zakupu.</p>
+ <div class="row supplyRow"><span class="petIcon supplyIcon supplyDrink" aria-hidden="true">💧</span><div class="petInfo"><b>Woda</b><small>+25 nawodnienia</small></div><button id="supplyWater" class="buy supplyBuy" onclick="buySupply('water')">6 💰</button></div>
+ <div class="row supplyRow"><span class="petIcon supplyIcon" aria-hidden="true">🍎</span><div class="petInfo"><b>Jabłko</b><small>+15 sytości</small></div><button id="supplyApple" class="buy supplyBuy" onclick="buySupply('apple')">8 💰</button></div>
+ <div class="row supplyRow"><span class="petIcon supplyIcon" aria-hidden="true">🥪</span><div class="petInfo"><b>Kanapka</b><small>+35 sytości</small></div><button id="supplySandwich" class="buy supplyBuy" onclick="buySupply('sandwich')">15 💰</button></div>
+ <div class="row supplyRow"><span class="petIcon supplyIcon supplyDrink" aria-hidden="true">🧃</span><div class="petInfo"><b>Sok</b><small>+22 nawodnienia · +8 sytości</small></div><button id="supplyJuice" class="buy supplyBuy" onclick="buySupply('juice')">12 💰</button></div>
+ <p id="supplyMessage" role="status" aria-live="polite"></p>
+</section>
+<div class="row"><span>🎒 Plecak +10</span><button id="upgrade_bag" class="buy" onclick="buy('bag')">100 💰</button></div>
+<div class="row"><span>👟 Szybszy ruch</span><button id="upgrade_speed" class="buy" onclick="buy('speed')">150 💰</button></div>
+<div class="row"><span>🧲 Zasięg zbierania +25</span><button id="upgrade_range" class="buy" onclick="buy('range')">200 💰</button></div>
+<div class="row"><span>🍀 Szansa na rzadkie +10%</span><button id="upgrade_luck" class="buy" onclick="buy('luck')">300 💰</button></div>
+<section class="gearSection" aria-labelledby="gearHeading">
+ <h3 id="gearHeading">🧤 Wyposażenie — rękawice</h3>
+ <p class="petIntro">Rękawice skracają zbieranie. Możesz założyć tylko jedną parę. Liczbę kliknięć zaokrąglamy w dół (minimum 1).</p>
+ <div id="gearActive" class="gearActive">Założone: brak rękawic</div>
+ <div class="row petRow gearRow" id="gloveRowBasic"><span class="petIcon gearBasic" aria-hidden="true">🧤</span><div class="petInfo"><b>Zwykłe</b><small>−10% kliknięć · 20 → 18</small><div class="gearStatus" id="gloveStatusBasic">Do kupienia</div></div><button id="gloveBtnBasic" class="buy petBuy" onclick="chooseGlove('basic')">500 💰</button></div>
+ <div class="row petRow gearRow" id="gloveRowPro"><span class="petIcon gearPro" aria-hidden="true">🧤</span><div class="petInfo"><b>Profesjonalne</b><small>−25% kliknięć · 20 → 15</small><div class="gearStatus" id="gloveStatusPro">Do kupienia</div></div><button id="gloveBtnPro" class="buy petBuy" onclick="chooseGlove('pro')">2 500 💰</button></div>
+ <div class="row petRow gearRow" id="gloveRowLegend"><span class="petIcon gearLegend" aria-hidden="true">🧤</span><div class="petInfo"><b>Legendarne</b><small>−50% kliknięć · 20 → 10</small><div class="gearStatus" id="gloveStatusLegend">Do kupienia</div></div><button id="gloveBtnLegend" class="buy petBuy" onclick="chooseGlove('legend')">15 000 💰</button></div>
+ <p id="gearMessage" class="petMessage" role="status" aria-live="polite"></p>
+</section>
+<section class="petSection" aria-labelledby="petHeading">
+ <h3 id="petHeading">🐾 Zwierzaki</h3>
+ <p class="petIntro">Zwierzaki rozwijają się, gdy zbierasz z nimi opakowania. Pies zwiększa zasięg i wskazuje rzadkie butelki, kot zwiększa szansę na rzadkie okazy. Możesz mieć oba, ale aktywny jest jeden.</p>
+ <div class="row petRow"><span class="petIcon" aria-hidden="true">🐶</span><div class="petInfo"><b>Pies</b><small id="dogStatus">Wierny towarzysz</small><small id="dogProgress"></small></div><button id="dogBtn" class="buy petBuy" onclick="choosePet('dog')">10 000 💰</button></div>
+ <div class="row petRow"><span class="petIcon" aria-hidden="true">🐱</span><div class="petInfo"><b>Kot</b><small id="catStatus">Ciekawski towarzysz</small><small id="catProgress"></small></div><button id="catBtn" class="buy petBuy" onclick="choosePet('cat')">10 000 💰</button></div>
+ <p id="petMessage" class="petMessage" role="status" aria-live="polite"></p>
+</section>
+</div>
+
+
+<div id="profilePanel" class="panel">
+<button class="close" onclick="closePanel('profilePanel')">ZAMKNIJ</button>
+<h2>👤 Profil gracza</h2>
+
+<div style="display:grid;grid-template-columns:130px 1fr;gap:15px;align-items:center">
+  <div style="width:120px;height:120px;border-radius:22px;background:linear-gradient(145deg,#38bdf8,#6366f1);display:grid;place-items:center;font-size:64px">🧑</div>
+  <div>
+    <div style="font-size:12px;opacity:.7">NICK GRACZA</div>
+    <div style="display:flex;gap:8px;margin:5px 0 12px">
+      <input id="nickInput" maxlength="16" placeholder="Wpisz nick" style="flex:1;padding:11px;border-radius:10px;border:1px solid #64748b;background:#172033;color:#fff">
+      <button class="buy" onclick="saveNick()">ZAPISZ</button>
+    </div>
+    <div><b>Poziom <span id="profileLevel">1</span></b> • <span id="profileXP">0 / 100 XP</span></div>
+    <div class="bar" style="margin-top:7px"><i id="profileXPBar"></i></div>
+  </div>
+</div>
+
+<p id="profileTitle">Tytuł: Początkujący</p><button class="buy" onclick="closePanel('profilePanel');openJournal('skills')">⭐ Umiejętności i tytuły</button>
+<h3>📊 Statystyki</h3>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+  <div class="row"><span>🍾 Zebrane</span><b id="statCollected">0</b></div>
+  <div class="row"><span>💰 Zarobiono</span><b id="statEarned">0</b></div>
+  <div class="row"><span>🏧 Wizyty</span><b id="statDeposits">0</b></div>
+  <div class="row"><span>🎯 Misje</span><b id="statMissions">0</b></div>
+  <div class="row"><span>⭐ XP łącznie</span><b id="statTotalXP">0</b></div>
+  <div class="row"><span>🏆 Osiągnięcia</span><b id="statAchievements">0/6</b></div>
+</div>
+
+<div class="row"><span>🧤 Założone rękawice</span><b id="profileGlove">Brak</b></div>
+<div class="row"><span>🐾 Aktywny zwierzak</span><b id="profilePet">Brak</b></div>
+
+<h3>🏆 Osiągnięcia</h3>
+<div id="achievements"></div>
+
+<h3>♻️ Kolekcja opakowań</h3>
+<div id="collection"></div>
+</div>
+
+<div id="charPanel" class="panel">
+<button class="close" onclick="closePanel('charPanel')">ZAMKNIJ</button>
+<h2>🧍 Kreator postaci</h2>
+<div style="display:grid;grid-template-columns:180px 1fr;gap:18px;align-items:start">
+  <div>
+    <div id="creatorPreview" style="height:280px;border-radius:22px;background:linear-gradient(180deg,#7dd3fc,#dbeafe 65%,#86c77a);position:relative;overflow:hidden;border:2px solid #475569">
+      <div style="position:absolute;left:0;right:0;bottom:0;height:75px;background:#64748b"></div>
+      <canvas id="creatorCanvas" width="180" height="280" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
+    </div>
+    <button class="startBtn" style="margin-top:10px;font-size:16px;padding:12px" onclick="saveCharacter()">💾 ZAPISZ POSTAĆ</button>
+  </div>
+  <div>
+    <div class="row"><span>👤 Kolor skóry</span><button class="buy" onclick="cycleLook('skin')">ZMIEŃ</button></div>
+    <div class="row"><span>💇 Fryzura</span><button class="buy" onclick="cycleLook('hair')">ZMIEŃ</button></div>
+    <div class="row"><span>👕 Ubranie</span><button class="buy" onclick="cycleLook('shirt')">ZMIEŃ</button></div>
+    <div class="row"><span>👖 Spodnie</span><button class="buy" onclick="cycleLook('pants')">ZMIEŃ</button></div>
+    <div class="row"><span>🎒 Plecak</span><button class="buy" onclick="cycleLook('pack')">ZMIEŃ</button></div>
+    <div class="row"><span>🧢 Czapka</span><button id="capToggle" class="buy" onclick="toggleOwned('cap')">WŁĄCZ / WYŁĄCZ</button></div>
+    <h3>🛍️ Sklep</h3>
+    <div class="row"><span>🧥 Kurtka miejska</span><button class="buy" onclick="buyClothes('jacket')">250 💰</button></div>
+    <div class="row"><span>👟 Sportowe buty</span><button class="buy" onclick="buyClothes('shoes')">200 💰</button></div>
+    <div class="row"><span>🎒 Plecak PRO</span><button class="buy" onclick="buyClothes('propack')">350 💰</button></div>
+    <div class="row"><span>🧢 Czapka</span><button id="capBuy" class="buy" onclick="buyClothes('cap')">150 💰</button></div>
+  </div>
+</div>
+</div>
+
+<div id="mapPanel" class="panel">
+<button class="close" onclick="closePanel('mapPanel')">ZAMKNIJ</button>
+<h2>🗺️ Wybierz mapę</h2>
+<button id="mapChoiceEstate" class="mapChoice active" data-zone="estate" onclick="chooseMap('estate')"><span class="mapThumb">🏘️</span><span class="mapText"><b>Osiedle</b><small>🥤 PET 1 🪙 · 🥫 puszka 2 🪙</small></span><span id="mapStateEstate" class="mapState">TU JESTEŚ</span></button>
+<button id="mapChoicePark" class="mapChoice locked" data-zone="park" onclick="chooseMap('park')"><span class="mapThumb">🌳</span><span class="mapText"><b>Park</b><small>Poprzednie + 🍾 szkło 3 🪙</small></span><span id="mapStatePark" class="mapState">🔒 POZIOM 5</span></button>
+<button id="mapChoiceIndustrial" class="mapChoice locked" data-zone="industrial" onclick="chooseMap('industrial')"><span class="mapThumb">🏭</span><span class="mapText"><b>Strefa przemysłowa</b><small>Poprzednie + 🧃 duża butelka 5 🪙</small></span><span id="mapStateIndustrial" class="mapState">🔒 POZIOM 10</span></button>
+<button id="mapChoiceCenter" class="mapChoice locked" data-zone="center" onclick="chooseMap('center')"><span class="mapThumb">🏙️</span><span class="mapText"><b>Centrum</b><small>Wszystkie + ✨ złota puszka 12 🪙, 💎 kryształowa 100 🪙, 👑 legendarna 500 🪙 (od poziomu 20)</small></span><span id="mapStateCenter" class="mapState">🔒 POZIOM 15</span></button>
+<p id="mapMessage" role="status" aria-live="polite"></p>
+</div>
+
+<div id="helpPanel" class="panel">
+<button class="close" onclick="closePanel('helpPanel')">ZAMKNIJ</button>
+<h2>❔ Jak grać?</h2>
+<p>Odkrywaj kolejne mapy w menu MAPA. Osiedle dostępne od początku, Park od poziomu 5, Strefa przemysłowa od 10, Centrum od 15. Na każdej następnej mapie pojawia się nowy, cenniejszy rodzaj opakowania. Kaucjomat jest przy wejściu na każdą mapę.</p>
+<p>🎒 Gdy plecak jest pełny, wróć do zielonego <b>KAUCJOMATU</b>.</p>
+<p>💰 Każde opakowanie ma własną wartość. Im więcej jest warte, tym więcej razy trzeba nacisnąć ZBIERZ: 2, 5, 8, 12, 20, 35 lub 60 (przed bonusami). Licznik nad opakowaniem i na przycisku pokazuje postęp. Odejście poza zasięg zeruje rozpoczęte zbieranie.</p>
+<p>♻️ Zebrane przedmioty pojawiają się ponownie w innych miejscach po około 45 sekundach gry. Za każde 10 ukończonych zbiórek dostajesz premię za misję.</p>
+<p>🧤 Kup rękawice w sklepie, aby zbierać szybciej: zwykłe −10%, profesjonalne −25%, legendarne −50%. Bonusy się nie sumują. Zmiana rękawic zeruje rozpoczęte zbieranie.</p>
+<p>⚡ Sprint zużywa kondycję. Zatrzymaj się lub chodź, aby ją odzyskać. Przy niskiej sytości lub nawodnieniu bieg jest niedostępny, ale nadal możesz chodzić i zbierać.</p>
+<p>🍎 Jedzenie i napoje kupisz na górze sklepu. Wskaźniki pokazują zapas: 100% oznacza pełną sytość, pełne nawodnienie i pełną kondycję.</p>
+<p>💾 Monety, plecak, XP, poziom, zakupy i stan postaci zapisują się automatycznie w tej przeglądarce. Wersja 2.3 importuje zapis z wcześniejszej wersji przy pierwszym uruchomieniu, a następnie zapisuje postęp osobno. To nadal tryb lokalny: postępy nie synchronizują się między urządzeniami. Potrzeby nie zmniejszają się w menu ani po zamknięciu gry.</p>
+<p>⭐ Za zbieranie i oddawanie opakowań zdobywasz XP i poziomy.</p>
+<p>🐾 W sklepie kup psa lub kota za monety. Zwierzaki rosną w siłę z każdą zbiórką.</p>
+<p>🎯 Dotknij górnego paska misji, aby otworzyć dziennik: cele dnia i tygodnia, umiejętności, tytuły i mieszkanie.</p>
+<p>🗑️ Podejdź do zielonego śmietnika i naciśnij PRZESZUKAJ sześć razy. Każdy odnawia się po 3 minutach gry. Możesz znaleźć opakowania, monety lub kupon na zakupy.</p>
+<p>🪑 Koło ławki przycisk zmienia się na ODPOCZNIJ. Odpoczynek jest szybszy niż stanie; ruch lub skok go kończy.</p>
+<p>🌙 Dzień i noc zmieniają się co kilka minut aktywnej gry. W nocy częściej trafiają się rzadkie opakowania na mapach, które je udostępniają. Pogoda i losowe wydarzenia zmieniają się w trakcie gry.</p>
+<p>🏠 Mieszkanie możesz kupić w dzienniku. Aby wejść, wróć na Osiedle w okolice kaucjomatu. Przedmioty możesz odłożyć do schowka lub z niego wyjąć.</p>
+</div>
+<div id="journalPanel" class="panel">
+ <button class="close" onclick="closePanel('journalPanel')">ZAMKNIJ</button>
+ <h2>📒 Dziennik gracza</h2>
+ <nav class="journalTabs" aria-label="Dziennik">
+  <button id="journalTabGoals" onclick="showJournal('goals')">🎯 Cele</button>
+  <button id="journalTabSkills" onclick="showJournal('skills')">⭐ Rozwój</button>
+  <button id="journalTabHome" onclick="showJournal('home')">🏠 Mieszkanie</button>
+ </nav>
+ <section id="journalGoals" class="journalSection">
+  <h3>🌦️ Świat i wydarzenia</h3><div id="eventDetails" class="row journalRow"></div>
+  <h3>📅 Misje dzienne</h3><div id="dailyQuests"></div>
+  <h3>📆 Misje tygodniowe</h3><div id="weeklyQuests"></div>
+ </section>
+ <section id="journalSkills" class="journalSection" hidden>
+  <p id="skillPoints" class="journalStatus"></p>
+  <p class="journalIntro">Za każdy kolejny poziom otrzymujesz punkt. Możesz rozdać też punkty za poziomy zdobyte w poprzednich wersjach. Każda umiejętność ma maksymalnie 10 poziomów.</p>
+  <div id="skillRows"></div>
+  <h3>🏆 Tytuły gracza</h3><div id="titleRows"></div>
+ </section>
+ <section id="journalHome" class="journalSection" hidden>
+  <canvas id="homeCanvas" width="520" height="250" aria-label="Wnętrze mieszkania"></canvas>
+  <p id="homeSummary" class="journalIntro"></p>
+  <div class="homeActions"><button id="homeBuy" class="buy" onclick="buyHome()">Kup mieszkanie · 8 000 💰</button><button id="homeUpgrade" class="buy" onclick="upgradeHome()">Rozbuduj · 4 000 💰</button></div>
+  <p id="homeLocation" class="journalStatus"></p>
+  <div class="homeActions"><button id="homeRest" class="buy" onclick="restAtHome()">🛏️ Odpocznij</button><button id="homeStore" class="buy" onclick="transferHome(false)">🎒 Odłóż plecak</button><button id="homeWithdraw" class="buy" onclick="transferHome(true)">📦 Odbierz rzeczy</button></div>
+  <h3>🛋️ Meble i wyposażenie</h3><div id="furnitureRows"></div>
+ </section>
+ <p id="journalMessage" class="journalStatus" role="status" aria-live="polite"></p>
+</div>
+</div>
+
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=0,H=0,DPR=1,zoom=1,frameDirty=true;
+function resize(){
+ const box=document.getElementById('app').getBoundingClientRect();
+ const cw=box.width,ch=box.height;
+ DPR=Math.min(2,devicePixelRatio||1);
+ zoom=ch<500?.72:cw<600?.78:1;
+ W=cw/zoom;H=ch/zoom;
+ canvas.width=Math.round(cw*DPR);canvas.height=Math.round(ch*DPR);
+ ctx.setTransform(DPR*zoom,0,0,DPR*zoom,0,0);
+ world.ground=H-(ch<500?108:168)/zoom;
+ p.y=world.ground-p.h;p.vy=0;p.on=true;frameDirty=true;
+}
+// Compatible rounded rectangles, including older mobile browsers.
+function roundedPath(c,x,y,w,h,r){
+ r=Math.max(0,Math.min(r,w/2,h/2));
+ c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);
+ c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+ c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);
+ c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath();
+}
+function rr(c,x,y,w,h,r,fill){roundedPath(c,x,y,w,h,r);c.fillStyle=fill;c.fill()}
+function roundRect(x,y,w,h,r,fill){rr(ctx,x,y,w,h,r,fill)}
+function gradient(c,x,y,w,h,a,b){const g=c.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,a);g.addColorStop(1,b);return g}
+addEventListener('resize',resize);
+
+const world={w:4200,ground:520};
+// Each map has a fixed loot pool. Zero weight means a type can NEVER spawn there.
+const MAPS={
+ estate:{name:'Osiedle',mini:'OSIEDLE',suffix:'Estate',minLevel:1,weights:[70,30,0,0,0],sky:['#62c9fb','#d9f6ff','#82c96f'],people:4,cars:3},
+ park:{name:'Park',mini:'PARK',suffix:'Park',minLevel:5,weights:[50,30,20,0,0],sky:['#77d4ed','#e6fbf3','#a7d57a'],people:5,cars:0},
+ industrial:{name:'Strefa przemysłowa',mini:'STREFA PRZEM.',suffix:'Industrial',minLevel:10,weights:[40,28,22,10,0],sky:['#8ec9e8','#e5edf1','#b8b39a'],people:4,cars:3},
+ center:{name:'Centrum',mini:'CENTRUM',suffix:'Center',minLevel:15,weights:[34,28,23,12,3,.18,.025],sky:['#76baff','#d6e8ff','#b8d1d9'],people:6,cars:4}
+};
+let activeMap='estate';const mapPositions={estate:390,park:390,industrial:390,center:390};
+const p={x:390,y:420,w:42,h:108,vy:0,vx:0,on:false,dir:1,walkPhase:0};
+let sprinting=false;
+// Fictional game resources: full = 100, empty = 0. No offline depletion or game-over.
+const needs={stamina:100,satiety:100,hydration:100};let needsSaveAge=0;
+const SUPPLIES={water:{name:'Woda',price:6,satiety:0,hydration:25,button:'supplyWater'},apple:{name:'Jabłko',price:8,satiety:15,hydration:0,button:'supplyApple'},sandwich:{name:'Kanapka',price:15,satiety:35,hydration:0,button:'supplySandwich'},juice:{name:'Sok',price:12,satiety:8,hydration:22,button:'supplyJuice'}};
+const SPRINT_DRAIN_PER_SEC=100/15;
+resize();
+let cam=0,coins=0,xp=0,level=1,bag=0,cap=20,range=55,speed=2.65,luck=0,mission=0,haul=0,playing=false;
+let look={skin:0,hair:0,shirt:0,pants:0,pack:0,capPurchased:false,owned:{jacket:false,shoes:false,propack:false,cap:false}};
+let profile={nick:'Nowy Gracz',collected:0,earned:0,deposits:0,missions:0,totalXP:0,types:[0,0,0,0,0,0,0]};
+function applyProfile(data){
+ if(!data||typeof data!=='object'||Array.isArray(data))return;
+ profile.nick=typeof data.nick==='string'?data.nick.trim().slice(0,16)||'Nowy Gracz':'Nowy Gracz';
+ for(const key of ['collected','earned','deposits','missions','totalXP'])profile[key]=safeNumber(data[key],0);
+ profile.types=Array.from({length:7},(_,i)=>safeNumber(data.types?.[i],0));
+}
+function applyLook(data,version){
+ if(!data||typeof data!=='object'||Array.isArray(data))return;
+ for(const key of ['skin','hair','shirt','pants','pack'])look[key]=safeNumber(data[key],0,0,3);
+ for(const key of ['jacket','shoes','propack','cap'])look.owned[key]=data.owned?.[key]===true;
+ // Older saves used the same flag for ownership and equipment; retain already worn caps.
+ look.capPurchased=version>=23?data.capPurchased===true||look.owned.cap:look.owned.cap;
+}
+try{applyProfile(JSON.parse(localStorage.getItem('kaucja_profile_v08')))}catch(e){}
+function saveProfile(){saveGame()}
+try{applyLook(JSON.parse(localStorage.getItem('kaucja_look_v06')),6)}catch(e){}
+function saveLook(){saveGame()}
+
+// Purchased companions remain owned after reopening the game.
+const PETS={dog:{name:'Pies',icon:'🐶',price:10000,description:'Wierny towarzysz'},cat:{name:'Kot',icon:'🐱',price:10000,description:'Ciekawski towarzysz'}};
+const petOwned={dog:false,cat:false};let activePet=null;
+try{const saved=JSON.parse(localStorage.getItem('kaucja_pets_v14'));
+ if(saved){for(const id of Object.keys(PETS))petOwned[id]=saved.owned?.[id]===true;
+  if(Object.prototype.hasOwnProperty.call(PETS,saved.active)&&petOwned[saved.active])activePet=saved.active;}
+}catch(e){}
+const companion={x:Math.max(28,p.x-65),dir:p.dir,phase:0,moving:false};
+// One transaction saves the balance and everything purchased with it. Old v1.4 pets/statistics migrate once.
+const GLOVES={
+ basic:{name:'Zwykłe',price:500,reduction:10,color:'#609a64',trim:'#325e42',suffix:'Basic'},
+ pro:{name:'Profesjonalne',price:2500,reduction:25,color:'#3d8ddd',trim:'#20466e',suffix:'Pro'},
+ legend:{name:'Legendarne',price:15000,reduction:50,color:'#f9c447',trim:'#a36717',suffix:'Legend'}
+};
+const gloveOwned={basic:false,pro:false,legend:false};let activeGlove=null;
+// Copy the v1.5/v1.6 save once so opening an older build cannot erase the new equipment.
+// The local save is a versioned snapshot, not an authority for future online gameplay.
+const GAME_VERSION=23;
+const SAVE_KEY='kaucja_save_v23',PREVIOUS_SAVE_KEYS=['kaucja_save_v22','kaucja_save_v20','kaucja_save_v18','kaucja_save_v17','kaucja_save_v15'];
+let recoveredSave=false,invalidCurrentSave=null;
+function readSavedGame(){
+ for(const key of [SAVE_KEY,...PREVIOUS_SAVE_KEYS]){
+  let raw;
+  try{raw=localStorage.getItem(key)}catch(e){return null}
+  if(raw===null)continue;
+  try{
+   const data=JSON.parse(raw);
+   if(!data||typeof data!=='object'||Array.isArray(data)||data.version!==Number(key.match(/v(\d+)$/)[1])||
+      !Number.isFinite(data.coins)||!Number.isFinite(data.xp)||!Number.isFinite(data.level))throw new Error('Invalid save');
+   return data;
+  }catch(e){recoveredSave=true;if(key===SAVE_KEY)invalidCurrentSave=raw}
+ }
+ return null;
+}
+let gameTime=0;
+const skillLevels={strength:0,stamina:0,luck:0,agility:0,trade:0};
+const petProgress={dog:{level:1,xp:0},cat:{level:1,xp:0}};
+const home={owned:false,upgraded:false,furniture:{bed:false,sofa:false,closet:false},count:0,value:0,restUntil:0};
+const activity={bins:0,vouchers:0,events:0,title:'starter',binReady:{},daily:null,weekly:null,weather:'sun',weatherUntil:180000,event:null,nextEvent:45000};
+let savedPools={};
+const HOME_PRICE=8000,HOME_UPGRADE=4000;
+const FURNITURE={bed:{name:'Wygodne łóżko',price:1200,effect:'Odpoczynek +25 kondycji'},sofa:{name:'Kanapa',price:700,effect:'Odpoczynek +10 kondycji'},closet:{name:'Szafa',price:900,effect:'Schowek +40 miejsc'}};
+const SKILLS={strength:{name:'💪 Siła',effect:'−4% kliknięć / poziom'},stamina:{name:'⚡ Kondycja',effect:'−4% zużycia kondycji / poziom'},luck:{name:'🍀 Szczęście',effect:'+5% szansy na rzadkie / poziom'},agility:{name:'👟 Zwinność',effect:'+3% szybkości / poziom'},trade:{name:'🤝 Handel',effect:'−2% cen zapasów, ulepszeń i rękawic / poziom'}};
+const EVENTS={festival:{name:'🎪 Festyn miejski',description:'Dodatkowe opakowania w okolicy festynu.'},match:{name:'⚽ Mecz',description:'Po meczu zostało więcej opakowań.'},wallet:{name:'👛 Zgubiony portfel',description:'Odszukaj portfel i odbierz nagrodę za zwrot.'},sale:{name:'🏷️ Promocja',description:'Zapasom, ulepszeniom i rękawicom obniżono ceny o 20%.'}};
+const WEATHER={sun:'☀️ Słońce',rain:'🌧️ Deszcz',snow:'❄️ Śnieg'};
+const TITLES={starter:{name:'Początkujący',desc:'Dostępny od startu',test:()=>true},collector:{name:'Zbieracz',desc:'25 opakowań',test:()=>profile.collected>=25},scavenger:{name:'Poszukiwacz skarbów',desc:'20 przeszukanych śmietników',test:()=>activity.bins>=20},rich:{name:'Król kaucji',desc:'10 000 monet z gry',test:()=>profile.earned>=10000},pet:{name:'Przyjaciel zwierząt',desc:'Zwierzak na poziomie 5',test:()=>Object.values(petProgress).some(p=>p.level>=5)},home:{name:'Gospodarz',desc:'Kup mieszkanie',test:()=>home.owned},legend:{name:'Łowca legend',desc:'Zbierz legendarną butelkę',test:()=>profile.types[6]>0}};
+const bins=[700,1060,1430,1840,2290,2760,3260,3580];
+const benchLocations=Array.from({length:8},(_,i)=>520+i*470+37);
+let resting=false,binTarget=null,binTaps=0,journalTab='goals';
+
+function safeNumber(value,fallback,min=0,max=Number.MAX_SAFE_INTEGER,integer=true){
+ if(typeof value!=='number'||!Number.isFinite(value)||value<min||value>max)return fallback;
+ return integer?Math.floor(value):value;
+}
+function loadGame(){
+ try{
+  const d=readSavedGame();if(!d)return;
+  coins=safeNumber(d.coins,0);xp=safeNumber(d.xp,0);level=safeNumber(d.level,1,1);cap=safeNumber(d.cap,20,20);bag=safeNumber(d.bag,0,0,cap);haul=safeNumber(d.haul,0,0,bag*(d.version>=22?500:12));
+  range=safeNumber(d.range,55,55,10000,false);speed=safeNumber(d.speed,2.65,2.65,10000,false);luck=safeNumber(d.luck,0,0,10000,false);mission=safeNumber(d.mission,0,0,9);
+  applyLook(d.look,d.version);
+  applyProfile(d.profile);
+  if(d.pets&&typeof d.pets==='object'){
+   for(const id of Object.keys(PETS))petOwned[id]=d.pets.owned?.[id]===true;
+   activePet=Object.prototype.hasOwnProperty.call(PETS,d.pets.active)&&petOwned[d.pets.active]?d.pets.active:null;
+  }
+  if(d.gloves&&typeof d.gloves==='object'){
+   for(const id of Object.keys(GLOVES))gloveOwned[id]=d.gloves.owned?.[id]===true;
+   activeGlove=Object.prototype.hasOwnProperty.call(GLOVES,d.gloves.active)&&gloveOwned[d.gloves.active]?d.gloves.active:null;
+  }
+  if(Object.prototype.hasOwnProperty.call(MAPS,d.activeMap)&&level>=MAPS[d.activeMap].minLevel)activeMap=d.activeMap;
+  for(const id of Object.keys(MAPS))mapPositions[id]=safeNumber(d.mapPositions?.[id],390,60,world.w-100,false);
+  p.x=mapPositions[activeMap];companion.x=Math.max(28,p.x-65);
+  for(const key of Object.keys(needs))needs[key]=safeNumber(d.needs?.[key],100,0,100,false);
+  loadExpansion(d.expansion);
+ }catch(e){}
+}
+let storageWarning=false;
+// Serialization stays separate from persistence, so later code can use a server API
+// without letting the client write arbitrary balances or rewards to an online account.
+function snapshotGame(){
+ return {version:GAME_VERSION,coins,xp,level,bag,cap,range,speed,luck,mission,haul,look,profile,pets:{owned:petOwned,active:activePet},gloves:{owned:gloveOwned,active:activeGlove},activeMap,mapPositions:{...mapPositions,[activeMap]:p.x},needs,expansion:expansionSave()};
+}
+function saveGame(){
+ needsSaveAge=0;
+ try{
+  if(invalidCurrentSave!==null){
+   // Store the original damaged data separately before any overwrite; keep v2.2 untouched.
+   localStorage.setItem(SAVE_KEY+'_corrupt_backup',invalidCurrentSave);invalidCurrentSave=null;
+  }
+  localStorage.setItem(SAVE_KEY,JSON.stringify(snapshotGame()));
+  mapPositions[activeMap]=p.x;storageWarning=false;return true;
+ }catch(e){if(!storageWarning&&playing){storageWarning=true;toast('⚠️ Przeglądarka nie może zapisać postępu.')}return false}
+}
+function savePets(){saveGame()}
+loadGame();
+const moneyText=n=>n.toLocaleString('pl-PL');
+const clampNeed=value=>Math.max(0,Math.min(100,value));
+function needPercent(value){return value<=0?0:Math.min(100,Math.ceil(value))}
+// All three bars use high = good. Running cuts off at zero stamina, or 10 points of either other resource.
+function sprintBlockReason(starting=true){
+ if(needs.satiety<=10)return '🍎 Zjedz coś, aby móc biegać';
+ if(needs.hydration<=10)return '💧 Napij się, aby móc biegać';
+ if(starting?needs.stamina<15:needs.stamina<=0)return '⚡ Odpocznij, aby odzyskać kondycję';
+ return '';
+}
+let needsSignature='',sprintSignature='';
+function renderSprint(){
+ const blocked=!!sprintBlockReason(true)&&!sprinting,signature=[sprinting,blocked].join('|');if(signature===sprintSignature)return;sprintSignature=signature;
+ const btn=document.getElementById('sprint');btn.innerHTML=sprinting?'🏃‍♂️<br>BIEG ON':'🏃<br>BIEG';btn.classList.toggle('sprintUnavailable',blocked);btn.classList.toggle('sprintActive',sprinting);btn.setAttribute('aria-pressed',String(sprinting));btn.setAttribute('aria-label',sprinting?'Wyłącz bieg':'Włącz bieg'+(blocked?' — potrzebujesz odpoczynku lub zapasów':''));
+}
+function setSprinting(enabled,message=''){sprinting=enabled;renderSprint();if(message)toast(message)}
+function toggleSprint(){
+ resting=false;
+ if(sprinting){setSprinting(false,'🚶 Sprint wyłączony');return}
+ const blocked=sprintBlockReason(true);if(blocked){toast(blocked);renderSprint();return}
+ setSprinting(true,'🏃 Sprint włączony');
+}
+function renderSupplies(){
+ document.getElementById('supplyStatus').textContent='Sytość '+needPercent(needs.satiety)+'% · Nawodnienie '+needPercent(needs.hydration)+'%';
+ for(const def of Object.values(SUPPLIES)){
+  const btn=document.getElementById(def.button),useful=(def.satiety>0&&needPercent(needs.satiety)<100)||(def.hydration>0&&needPercent(needs.hydration)<100);
+  btn.textContent=moneyText(supplyPrice(def.price))+' 💰';btn.classList.toggle('fullSupply',!useful);btn.setAttribute('aria-disabled',String(!useful));
+ }
+}
+function renderNeeds(){
+ const signature=Object.values(needs).map(needPercent).join('|');
+ if(signature!==needsSignature){needsSignature=signature;for(const [key,value] of Object.entries(needs)){
+  const percent=needPercent(value),meter=document.getElementById(key+'Meter');document.getElementById(key+'Value').textContent=percent+'%';document.getElementById(key+'Fill').style.width=percent+'%';meter.setAttribute('aria-valuenow',String(percent));meter.classList.toggle('low',value<=20);
+ }}
+ renderSprint();
+}
+function buySupply(id){
+ if(!playing||!Object.prototype.hasOwnProperty.call(SUPPLIES,id))return;
+ const def=SUPPLIES[id],msg=document.getElementById('supplyMessage');
+ const satiety=clampNeed(needs.satiety+def.satiety),hydration=clampNeed(needs.hydration+def.hydration);
+ if((def.satiety<=0||needPercent(needs.satiety)===100)&&(def.hydration<=0||needPercent(needs.hydration)===100)){msg.textContent='Pasek jest pełny — nie musisz teraz kupować.';return}
+ const price=supplyPrice(def.price);if(coins<price){msg.textContent='Brakuje '+moneyText(price-coins)+' monet. Nadal możesz zbierać butelki.';return}
+ coins-=price;if(saleActive())markEventUsed();if(activity.vouchers>0)activity.vouchers--;needs.satiety=satiety;needs.hydration=hydration;
+ msg.textContent='✅ '+def.name+' — sytość '+needPercent(needs.satiety)+'%, nawodnienie '+needPercent(needs.hydration)+'% (−'+price+' monet)';saveGame();ui();
+}
+function updateNeeds(dt,moving,running){
+ const seconds=dt*16.667/1000,beforeFood=needs.satiety,beforeWater=needs.hydration;
+ // Full stamina now lasts around 15 seconds of continuous sprint. Standing recovers faster than walking.
+ if(running)needs.stamina=clampNeed(needs.stamina-SPRINT_DRAIN_PER_SEC*(1-skillLevels.stamina*.04)*seconds);
+ else{const slower=(needs.satiety<=10||needs.hydration<=10) ? .5 : 1;needs.stamina=clampNeed(needs.stamina+(resting?17:moving?2.3:5.5)*slower*seconds)}
+ needs.satiety=clampNeed(needs.satiety-(running?.24:moving?.12:.045)*seconds);
+ needs.hydration=clampNeed(needs.hydration-(running?.36:moving?.18:.06)*seconds);
+ const block=sprinting?sprintBlockReason(false):'';
+ if(block)setSprinting(false,block);
+ else if(beforeWater>15&&needs.hydration<=15)toast('💧 Postać jest spragniona — kup napój w sklepie');
+ else if(beforeFood>15&&needs.satiety<=15)toast('🍎 Postać jest głodna — kup jedzenie w sklepie');
+ renderNeeds();needsSaveAge+=seconds;if(needsSaveAge>=15){needsSaveAge=0;saveGame()}
+}
+
+function gearFeedback(message){document.getElementById('gearMessage').textContent=message}
+function renderGear(){
+ const active=activeGlove?GLOVES[activeGlove]:null;
+ const label=active?active.name+' · −'+active.reduction+'%':'Brak';
+ document.getElementById('gearActive').textContent='Założone: '+(active?label:'brak rękawic');
+ document.getElementById('profileGlove').textContent=label;
+ for(const id of Object.keys(GLOVES)){
+  const def=GLOVES[id],equipped=id===activeGlove,owned=gloveOwned[id],btn=document.getElementById('gloveBtn'+def.suffix);
+  btn.textContent=equipped?'ZDEJMIJ':owned?'ZAŁÓŻ':moneyText(shopPrice(def.price))+' 💰';
+  btn.classList.toggle('active',equipped);btn.setAttribute('aria-pressed',String(equipped));
+  document.getElementById('gloveRow'+def.suffix).classList.toggle('activeGear',equipped);
+  document.getElementById('gloveStatus'+def.suffix).textContent=equipped?'Założone':owned?'Posiadane':'Do kupienia';
+ }
+}
+function chooseGlove(id){
+ if(!playing||!Object.prototype.hasOwnProperty.call(GLOVES,id))return;
+ const def=GLOVES[id],already=gloveOwned[id];
+ if(!already){
+  const price=shopPrice(def.price);if(coins<price){gearFeedback('Brakuje '+moneyText(price-coins)+' monet na zakup.');return}
+  coins-=price;if(saleActive())markEventUsed();gloveOwned[id]=true;
+ }
+ // An equipment swap never awards a bottle or carries a partially completed interaction to another threshold.
+ const wasCollecting=!!collectTarget&&collectTaps>0;
+ activeGlove=activeGlove===id?null:id;clearCollect();
+ const status=activeGlove?(already?'✅ Założono: ':'✅ Kupiono i założono: ')+def.name+' (−'+def.reduction+'%).':'Rękawice zdjęte. Możesz użyć ich ponownie za darmo.';
+ gearFeedback(status+(wasCollecting?' Rozpoczęte zbieranie zostało wyzerowane.':''));
+ saveGame();ui();updatePickUI();
+}
+function petFeedback(message){document.getElementById('petMessage').textContent=message}
+function renderPets(){
+ document.getElementById('shopBalance').textContent='💰 '+moneyText(coins)+' monet';
+ for(const id of Object.keys(PETS)){
+  const def=PETS[id],owned=petOwned[id],active=activePet===id,btn=document.getElementById(id+'Btn');
+  btn.textContent=active?'ODWOŁAJ':owned?'WYBIERZ':moneyText(def.price)+' 💰';
+  btn.classList.toggle('active',active);btn.setAttribute('aria-pressed',String(active));
+  document.getElementById(id+'Status').textContent=active?'Podąża za Tobą':owned?'Posiadany':def.description;
+ }
+ for(const id of Object.keys(PETS)){const v=petProgress[id];document.getElementById(id+'Progress').textContent=petOwned[id]?'Poziom '+v.level+' · '+v.xp+'/'+(v.level*60)+' XP · '+(id==='dog'?'zasięg +'+(8+v.level*2):'rzadkie +'+Math.round((.15+v.level*.025)*100)+'%'):''}
+ document.getElementById('profilePet').textContent=activePet?PETS[activePet].icon+' '+PETS[activePet].name+' · poz. '+petProgress[activePet].level:'Brak';
+}
+function choosePet(id){
+ if(!playing||!Object.prototype.hasOwnProperty.call(PETS,id))return;
+ const def=PETS[id],isPurchase=!petOwned[id];
+ if(isPurchase){
+  if(coins<def.price){petFeedback('Brakuje '+moneyText(def.price-coins)+' monet na zakup.');return}
+  coins-=def.price;petOwned[id]=true;
+ }
+ if(activePet===id){activePet=null;petFeedback('Zwierzak odwołany. Możesz wybrać go ponownie.');}
+ else{activePet=id;companion.x=Math.max(28,Math.min(world.w-28,p.x-p.dir*65));companion.dir=p.dir;companion.phase=0;companion.moving=false;
+  petFeedback(isPurchase?'✅ '+def.name+' kupiony! Podąży za Tobą.':'✅ '+def.name+' znów wyrusza z Tobą.');}
+ savePets();ui();
+}
+function updateCompanion(dt){
+ if(!activePet)return;
+ const target=Math.max(28,Math.min(world.w-28,p.x-p.dir*65)),delta=target-companion.x;
+ companion.moving=Math.abs(delta)>5;
+ if(companion.moving){
+  const distance=Math.min(Math.abs(delta),(Math.abs(delta)>140?8.8:Math.max(2.4,Math.abs(delta)*.09,speed*(sprinting?1.88:1.13)))*dt);
+  companion.dir=Math.sign(delta);companion.x+=companion.dir*distance;companion.phase+=distance*.18;
+ }else companion.dir=p.dir;
+}
+
+
+const keys={l:false,r:false,j:false};
+// [symbol, coin value, XP, rarity, required individual taps]
+const types=[
+ ['🥤',1,5,0,2],['🥫',2,7,0,5],['🍾',3,10,0,8],['🧃',5,15,1,12],['✨',12,35,2,20],['💎',100,90,3,35],['👑',500,220,4,60]
+];
+// One canonical threshold for input, the collect button, and the world-space label.
+function requiredTaps(type){const base=types[type][4],discount=activeGlove?GLOVES[activeGlove].reduction:0;return Math.max(1,Math.floor(base*(100-discount)/100*(1-skillLevels.strength*.04)))}
+let collectTarget=null,collectTaps=0,praiseUntil=0;
+const PRAISE_TIME=2200;
+const RESPAWN_MS=45000;
+function randomType(mapId=activeMap,maxType=6){
+ // The luck upgrade boosts existing rare weights, but never unlocks a forbidden type.
+ const weights=MAPS[mapId].weights.map((w,i)=>(i>maxType||(i===6&&level<20))?0:w*(types[i][3]>0?(1+luck+skillLevels.luck*.05+(activePet==='cat'?.15+petProgress.cat.level*.025:0))*(isNight()?1.65:1):1));
+ let r=Math.random()*weights.reduce((sum,w)=>sum+w,0);
+ for(let t=0;t<weights.length;t++){if(weights[t]&&r<weights[t])return t;r-=weights[t]}
+ for(let t=weights.length-1;t>=0;t--)if(weights[t]>0)return t;return 0;
+}
+function spawnItem(it,avoidPlayer=false,mapId=activeMap){
+ const minX=560,maxX=world.w-140;
+ let x=minX+Math.random()*(maxX-minX);
+ if(avoidPlayer&&Math.abs(x-p.x)<170)x=p.x<world.w/2?Math.min(maxX,p.x+220):Math.max(minX,p.x-220);
+ Object.assign(it,{x,t:randomType(mapId),taken:false,respawnAt:0,b:Math.random()*6});
+}
+// Maps have independent in-session spawn pools; switching back cannot reset collected bottles.
+const mapRuntime={};let items=[],people=[],cars=[];
+function makeMap(id){
+ const def=MAPS[id],pool=[];
+ for(let i=0;i<55;i++){let it={};spawnItem(it,false,id);pool.push(it)}
+ const walkers=Array.from({length:def.people},(_,i)=>({x:900+i*2900/def.people,d:i%2?-1:1,s:.7+(i%4)*.1,phase:0}));
+ const shades=['#3b82f6','#ef4444','#f59e0b','#8b5cf6'];
+ const traffic=Array.from({length:def.cars},(_,i)=>({x:1200+i*2300/def.cars,d:i%2?-1:1,s:1.4+(i%3)*.2,color:shades[i%shades.length]}));
+ return {items:restorePool(id,pool),people:walkers,cars:traffic};
+}
+function activateMap(id){const state=mapRuntime[id]||(mapRuntime[id]=makeMap(id));items=state.items;people=state.people;cars=state.cars}
+activateMap(activeMap);
+function respawnItems(dt){gameTime+=dt*16.667;for(const it of items)if(!it.event&&it.taken&&it.respawnAt>0&&it.respawnAt<=gameTime)spawnItem(it,true,activeMap)}
+function renderMaps(){
+ for(const id of Object.keys(MAPS)){
+  const def=MAPS[id],blocked=level<def.minLevel,selected=activeMap===id,btn=document.getElementById('mapChoice'+def.suffix);
+  btn.classList.toggle('locked',blocked);btn.classList.toggle('active',selected);btn.setAttribute('aria-disabled',String(blocked));btn.setAttribute('aria-current',selected?'true':'false');
+  document.getElementById('mapState'+def.suffix).textContent=selected?'TU JESTEŚ':blocked?'🔒 POZIOM '+def.minLevel:'WEJDŹ →';
+ }
+ const def=MAPS[activeMap],mini=document.getElementById('miniMap');mini.setAttribute('data-map',activeMap);mini.setAttribute('aria-label','Mapa: '+def.name);
+ document.getElementById('miniMapTitle').textContent='🗺️ '+def.mini;document.getElementById('startTag').textContent='BOTTLE HUNTER • '+def.mini;
+}
+function chooseMap(id){
+ if(!playing||!Object.prototype.hasOwnProperty.call(MAPS,id))return;
+ const def=MAPS[id],msg=document.getElementById('mapMessage');
+ if(level<def.minLevel){msg.textContent='Mapa odblokuje się na poziomie '+def.minLevel+'. Brakuje '+(def.minLevel-level)+' poziomów.';return}
+ if(id===activeMap){closePanel('mapPanel');return}
+ mapPositions[activeMap]=p.x;releaseControls();clearCollect();clearBin();resting=false;praiseUntil=0;activeMap=id;activateMap(id);
+ p.x=mapPositions[id];p.y=world.ground-p.h;p.vx=0;p.vy=0;p.on=true;p.dir=1;p.walkPhase=0;
+ companion.x=Math.max(28,p.x-65);companion.dir=1;companion.phase=0;companion.moving=false;
+ cam=Math.max(0,Math.min(world.w-W,p.x-W*.48));respawnItems(0);closePanel('mapPanel');ui();updatePickUI();updateMiniMap();saveGame();toast('🗺️ '+def.name);
+}
+function ui(){renderExpansion();renderProfile();renderPets();renderGear();renderMaps();renderNeeds();renderSupplies();document.getElementById('coins').textContent=moneyText(coins);document.getElementById('bagText').textContent=bag+'/'+cap;document.getElementById('level').textContent=level;document.getElementById('missionText').textContent='Zbierz 10 rzeczy • '+Math.min(mission,10)+'/10';document.getElementById('xpbar').style.width=Math.min(100,xp/(level*100)*100)+'%'}
+function toast(s){let h=document.getElementById('hint');h.textContent=s;h.style.opacity=1;clearTimeout(window.tt);window.tt=setTimeout(()=>h.style.opacity=0,1600)}
+function addXP(n){xp+=n;profile.totalXP+=n;while(xp>=level*100){xp-=level*100;level++;toast('🎉 Awans! Poziom '+level)}}
+function closePanel(id){document.getElementById(id).style.display='none'}
+function saveNick(){
+  const v=(document.getElementById('nickInput').value||'Nowy Gracz').trim().slice(0,16);
+  profile.nick=v||'Nowy Gracz';saveProfile();renderProfile();toast('👤 Nick zapisany');
+}
+function renderProfile(){
+  const n=document.getElementById('nickInput'); if(n)n.value=profile.nick;
+  document.getElementById('profileLevel').textContent=level;
+  document.getElementById('profileXP').textContent=xp+' / '+(level*100)+' XP';
+  document.getElementById('profileXPBar').style.width=Math.min(100,xp/(level*100)*100)+'%';
+  document.getElementById('statCollected').textContent=profile.collected;
+  document.getElementById('statEarned').textContent=profile.earned;
+  document.getElementById('statDeposits').textContent=profile.deposits;
+  document.getElementById('statMissions').textContent=profile.missions;
+  document.getElementById('statTotalXP').textContent=profile.totalXP;
+  const ach=[
+    ['🥤 Pierwszy krok',profile.collected>=1,'Zbierz pierwsze opakowanie'],
+    ['🎒 Zbieracz',profile.collected>=25,'Zbierz 25 opakowań'],
+    ['🏧 Stały klient',profile.deposits>=5,'Odwiedź kaucjomat 5 razy'],
+    ['💰 Skarbnik',profile.earned>=100,'Zdobądź 100 monet z kaucji'],
+    ['⭐ Weteran',level>=5,'Osiągnij poziom 5'],
+    ['✨ Rzadki okaz',profile.types[4]>=1,'Znajdź złotą puszkę'],
+    ['💎 Kryształ',profile.types[5]>=1,'Znajdź kryształową butelkę'],
+    ['👑 Legenda',profile.types[6]>=1,'Znajdź legendarną butelkę'],
+    ['🗑️ Poszukiwacz',activity.bins>=20,'Przeszukaj 20 śmietników'],
+    ['🐾 Opiekun',Object.values(petProgress).some(v=>v.level>=5),'Zwierzak na poziomie 5'],
+    ['🏠 Własne M',home.owned,'Kup mieszkanie'],
+    ['🎪 Uczestnik',activity.events>=5,'Skorzystaj z 5 wydarzeń']
+  ];
+  document.getElementById('statAchievements').textContent=ach.filter(a=>a[1]).length+'/'+ach.length;
+  document.getElementById('achievements').innerHTML=ach.map(a=>`<div class="row" style="opacity:${a[1]?1:.45}"><span>${a[0]}<br><small>${a[2]}</small></span><b>${a[1]?'✅':'🔒'}</b></div>`).join('');
+  const names=['🥤 Butelka PET','🥫 Puszka','🍾 Butelka szklana','🧃 Duża butelka','✨ Złota puszka','💎 Kryształowa butelka','👑 Legendarna butelka'];
+  document.getElementById('collection').innerHTML=names.map((n,i)=>`<div class="row"><span>${n}</span><b>${profile.types[i]||0}</b></div>`).join('');
+}
+
+function inCollectRange(it){return !!it&&!it.taken&&p.x>=300&&Math.abs(it.x-p.x)<collectRange()}
+function clearCollect(){collectTarget=null;collectTaps=0}
+function nearest(){let b=null,bd=Infinity;for(const it of items)if(!it.taken){let d=Math.abs(it.x-p.x);if(d<bd){bd=d;b=it}}return bd<collectRange()?b:null}
+function targetBottle(){
+ // A partly collected bottle stays selected until finished or until the player leaves its range.
+ if(collectTarget&&!inCollectRange(collectTarget))clearCollect();
+ if(p.x<300||bag>=cap)return null;
+ return collectTarget||nearest();
+}
+let lastPickUI='';
+function updatePickUI(){
+ const a=actionTarget(),it=a.kind==='bottle'?a.item:null,progress=it?(it===collectTarget?collectTaps:0):a.kind==='bin'?binTaps:0,needed=it?requiredTaps(it.t):a.kind==='bin'?6:0;
+ const display={deposit:['ODDAJ','♻️',bag+' szt.'],bottle:['ZBIERZ',activeGlove?'🧤':'✋',progress+'/'+needed],bin:['SZUKAJ','🗑️',progress+'/6'],cooldown:['ŚMIETNIK','🗑️',Math.ceil(a.left/1000)+' s'],bench:[resting?'WSTAŃ':'ODPOCZNIJ','🪑',resting?'Regeneracja':''],wallet:['ODDAJ','👛','Portfel'],full:['ZBIERZ','🎒','PEŁNY'],none:['ZBIERZ','✋','']}[a.kind];
+ const [label,icon,counter]=display,signature=[a.kind,label,icon,counter,needed,progress].join('|');if(signature===lastPickUI)return;lastPickUI=signature;
+ document.getElementById('pickLabel').textContent=label;document.getElementById('pickIcon').textContent=icon;document.getElementById('pickCounter').textContent=counter;
+ document.getElementById('pickTrack').hidden=!needed;
+ document.getElementById('pickFill').style.width=(needed?100*progress/needed:0)+'%';
+ const btn=document.getElementById('pick');btn.classList.toggle('collecting',!!it);btn.classList.toggle('depositReady',a.kind==='deposit');btn.classList.toggle('contextReady',['bin','cooldown','wallet'].includes(a.kind));btn.classList.toggle('restReady',a.kind==='bench');
+ btn.setAttribute('aria-label',label+(counter?' '+counter:''));
+}
+function collect(){
+ if(!canPlay())return;
+ const a=actionTarget();
+ if(a.kind==='deposit'){clearCollect();clearBin();deposit();updatePickUI();return}
+ if(a.kind==='bench'){clearCollect();clearBin();resting=!resting;if(resting){setSprinting(false);toast('🪑 Odpoczywasz — kondycja regeneruje się szybciej')}else toast('🚶 Koniec odpoczynku');updatePickUI();return}
+ if(a.kind==='wallet'){resting=false;returnWallet();return}
+ if(a.kind==='cooldown'){toast('🗑️ Śmietnik odnowi się za '+Math.ceil(a.left/1000)+' s');return}
+ if(a.kind==='full'){clearCollect();clearBin();toast('🎒 Plecak pełny — wróć do kaucjomatu');updatePickUI();return}
+ if(a.kind==='bin'){searchBin(a.index);return}
+ if(a.kind!=='bottle'){clearCollect();clearBin();toast('Podejdź bliżej opakowania, śmietnika lub ławki');updatePickUI();return}
+ const it=a.item;resting=false;clearBin();if(collectTarget!==it){collectTarget=it;collectTaps=0}
+ const t=types[it.t],required=requiredTaps(it.t);collectTaps++;
+ if(collectTaps<required){updatePickUI();return}
+ it.taken=true;it.respawnAt=it.event?0:gameTime+RESPAWN_MS;clearCollect();
+ gainPackage(it.t);if(it.event)markEventUsed();
+ toast(t[0]+' Zebrano • wartość '+t[1]+' 💰');
+ if(missionCompletedNotice){toast('🏆 Misja ukończona! +100 💰');missionCompletedNotice=false;}
+ saveGame();ui();updatePickUI();
+}
+function deposit(){
+ if(p.x>330){toast('🏧 Kaucjomat jest przy starcie');return}
+ if(!bag){toast('🎒 Plecak jest pusty');return}
+ const count=bag,value=haul;coins+=value;profile.earned+=value;profile.deposits++;bag=0;haul=0;addXP(count*4);questProgress('deposit',1);
+ praiseUntil=gameTime+PRAISE_TIME;toast('🏧 Oddano '+count+' opakowań • +'+value+' 💰');saveGame();ui();updatePickUI();
+}
+function buy(t){if(!playing||!['bag','speed','range','luck'].includes(t))return;let raw={bag:100,speed:150,range:200,luck:300}[t];let cost=shopPrice(raw);if(coins<cost){toast('Brakuje monet');return}coins-=cost;if(saleActive())markEventUsed();if(t==='bag')cap+=10;if(t==='speed')speed+=.8;if(t==='range')range+=25;if(t==='luck')luck+=.1;saveGame();toast('✅ Ulepszenie kupione');ui();updatePickUI()}
+// Touch events are primary on iOS/Android: cancel their native default before Safari can show selection handles.
+// Pointer events remain primary for mouse, pen, and pointer-only touch devices.
+const touchPrimary='ontouchstart' in window;
+const pointerSupported=typeof window.PointerEvent!=='undefined';
+const nonPassive={passive:false};
+const movementSources={keyboard:{l:false,r:false},buttons:{l:false,r:false},joystick:{l:false,r:false}};
+const resetInputHandlers=[];let joyStart=null;
+function syncMovement(){keys.l=Object.values(movementSources).some(s=>s.l);keys.r=Object.values(movementSources).some(s=>s.r)}
+function isEditable(node){const el=node?.nodeType===1?node:node?.parentElement;return !!el?.closest?.('input,textarea,[contenteditable="true"]')}
+const gameApp=document.getElementById('app');
+// Suppress the native long-press/context menu and selection only in the game; nickname remains editable.
+for(const type of ['contextmenu','selectstart','dragstart'])document.addEventListener(type,e=>{
+ if(gameApp.contains(e.target)&&!isEditable(e.target)&&e.cancelable)e.preventDefault();
+},true);
+document.addEventListener('selectionchange',()=>{
+ const selection=window.getSelection?.();if(!selection||selection.isCollapsed||!selection.anchorNode)return;
+ if(gameApp.contains(selection.anchorNode)&&!isEditable(selection.anchorNode)&&!isEditable(document.activeElement))selection.removeAllRanges();
+});
+function suppressNative(e){if(e.cancelable!==false)e.preventDefault();e.stopPropagation()}
+function acceptPointer(e){return !(touchPrimary&&e.pointerType==='touch')&&(e.button===undefined||e.button===0)}
+const gamePanels=Array.from(document.querySelectorAll('.panel'));
+function canPlay(){return playing&&!document.hidden&&!gamePanels.some(el=>el.style.display==='block')}
+function safeCapture(el,e){if(e.pointerId===undefined)return;try{el.setPointerCapture?.(e.pointerId)}catch(err){}}
+function releaseControls(){
+ for(const reset of resetInputHandlers)reset();
+ for(const source of Object.values(movementSources))source.l=source.r=false;
+ keys.l=keys.r=keys.j=false;joyStart=null;document.getElementById('joy').style.setProperty('--jx','0px')
+}
+function press(id,down){
+ const b=document.getElementById(id);if(!b)return;let lastAction=-Infinity;
+ const invoke=()=>{
+  if(id!=='startBtn'&&!canPlay())return;
+  if(['shop','help','mapBtn','profileBtn','charBtn','mission'].includes(id))releaseControls();
+  lastAction=Date.now();down();
+ };
+ b.addEventListener(pointerSupported?'pointerdown':'mousedown',e=>{if(!acceptPointer(e))return;suppressNative(e);invoke()},nonPassive);
+ if(touchPrimary){
+  b.addEventListener('touchstart',e=>{suppressNative(e);invoke()},nonPassive);
+  for(const name of ['touchmove','touchend','touchcancel'])b.addEventListener(name,suppressNative,nonPassive);
+ }
+ // Keyboard or accessibility activation still works; never count a synthetic touch click twice.
+ b.addEventListener('click',e=>{if(e.detail===0&&Date.now()-lastAction>450){suppressNative(e);invoke()}},nonPassive);
+}
+function hold(id,key){
+ const b=document.getElementById(id),touchIds=new Set(),pointerIds=new Set();
+ const refresh=()=>{movementSources.buttons[key]=touchIds.size>0||pointerIds.size>0;syncMovement()};
+ const reset=()=>{touchIds.clear();pointerIds.clear();refresh()};resetInputHandlers.push(reset);
+ const startPointer=e=>{if(!acceptPointer(e))return;suppressNative(e);if(!canPlay())return;pointerIds.add(e.pointerId??'mouse');safeCapture(b,e);refresh()};
+ const endPointer=e=>{if(touchPrimary&&e.pointerType==='touch')return;if(!pointerIds.delete(e.pointerId??'mouse'))return;refresh()};
+ b.addEventListener(pointerSupported?'pointerdown':'mousedown',startPointer,nonPassive);
+ for(const name of pointerSupported?['pointerup','pointercancel','lostpointercapture']:['mouseup'])b.addEventListener(name,endPointer,nonPassive);
+ for(const name of pointerSupported?['pointerup','pointercancel']:['mouseup'])addEventListener(name,endPointer,nonPassive);
+ if(touchPrimary){
+  b.addEventListener('touchstart',e=>{suppressNative(e);if(!canPlay())return;for(const t of Array.from(e.changedTouches||[]))touchIds.add(t.identifier);refresh()},nonPassive);
+  b.addEventListener('touchmove',suppressNative,nonPassive);
+  const endTouch=e=>{suppressNative(e);for(const t of Array.from(e.changedTouches||[]))touchIds.delete(t.identifier);refresh()};
+  b.addEventListener('touchend',endTouch,nonPassive);b.addEventListener('touchcancel',endTouch,nonPassive);
+ }
+}
+press('pick',collect);press('jump',()=>{resting=false;if(p.on){p.vy=-12;p.on=false}});press('mission',()=>openJournal('goals'));
+press('shop',()=>{renderExpansion();renderPets();renderGear();renderSupplies();document.getElementById('supplyMessage').textContent='';petFeedback('');gearFeedback('');const panel=document.getElementById('shopPanel');panel.scrollTop=0;panel.style.display='block'});
+press('help',()=>document.getElementById('helpPanel').style.display='block');
+press('mapBtn',()=>{renderMaps();document.getElementById('mapMessage').textContent='';document.getElementById('mapPanel').style.display='block'});
+press('profileBtn',()=>{document.getElementById('profilePanel').style.display='block';renderProfile()});
+press('charBtn',()=>{document.getElementById('charPanel').style.display='block';drawCreator()});
+hold('moveLeft','l');hold('moveRight','r');
+press('sprint',toggleSprint);
+function cycleLook(part){
+  look[part]=(look[part]+1)%4; 
+  saveLook(); 
+  drawCreator();
+  toast('✨ Wybrano nowy wygląd'); 
+}
+function toggleOwned(item){
+  if(!playing||item!=='cap'||!look.capPurchased){toast('Najpierw kup czapkę w kreatorze.');return}
+  look.owned[item]=!look.owned[item];
+  saveLook(); drawCreator(); toast(look.owned[item]?'🧢 Założono':'🧢 Zdjęto');
+}
+function saveCharacter(){
+  saveLook();
+  drawCreator();
+  closePanel('charPanel');
+  toast('💾 Postać zapisana!');
+}
+function drawCreator(){
+ const capToggle=document.getElementById('capToggle'),capBuy=document.getElementById('capBuy');
+ capToggle.disabled=!look.capPurchased;capToggle.textContent=!look.capPurchased?'NAJPIERW KUP':look.owned.cap?'ZDEJMIJ':'ZAŁÓŻ';
+ capBuy.disabled=look.capPurchased;capBuy.textContent=look.capPurchased?'KUPIONA':'150 💰';
+ const cc=document.getElementById('creatorCanvas'),c=cc.getContext('2d');c.clearRect(0,0,180,280);
+ human(c,90,248,1.9,1,0,playerStyle(),true);
+}
+
+function buyClothes(item){
+  const prices={jacket:250,shoes:200,propack:350,cap:150};
+  if(!playing||!Object.prototype.hasOwnProperty.call(prices,item))return;
+  if(item==='cap'?look.capPurchased:look.owned[item]){toast('Już posiadasz ten przedmiot');return}
+  if(coins<prices[item]){toast('Brakuje monet');return}
+  coins-=prices[item];look.owned[item]=true;if(item==='cap')look.capPurchased=true;
+  saveLook();drawCreator();toast('🛍️ Kupiono przedmiot');ui();
+}
+press('startBtn',()=>{playing=true;refreshQuests();renderWorldHud(true);cam=Math.max(0,Math.min(world.w-W,p.x-W*.48));document.getElementById('start').style.display='none';const saved=saveGame();if(saved&&recoveredSave)toast('⚠️ Uszkodzony zapis pominięto. Użyto dostępnego zapisu lub nowej gry.');});
+addEventListener('keydown',e=>{
+ if(!canPlay()||isEditable(e.target))return;
+ if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
+ if(e.key==='ArrowLeft'||e.key==='a')movementSources.keyboard.l=true;
+ if(e.key==='ArrowRight'||e.key==='d')movementSources.keyboard.r=true;
+ syncMovement();if(e.key===' ')keys.j=true;if(e.key.toLowerCase()==='e'&&!e.repeat)collect();
+});
+addEventListener('keyup',e=>{
+ if(e.key==='ArrowLeft'||e.key==='a')movementSources.keyboard.l=false;
+ if(e.key==='ArrowRight'||e.key==='d')movementSources.keyboard.r=false;
+ syncMovement();if(e.key===' ')keys.j=false;
+});
+// One finger owns the joystick; a second finger can collect, jump, or interact with another control.
+const joy=document.getElementById('joy');
+function joyMove(point){
+ if(!joyStart)return;const dx=point.clientX-joyStart.x;movementSources.joystick.l=dx<-10;movementSources.joystick.r=dx>10;syncMovement();
+ joy.style.setProperty('--jx',Math.max(-20,Math.min(20,dx))+'px');
+}
+function resetJoy(){movementSources.joystick.l=movementSources.joystick.r=false;joyStart=null;joy.style.setProperty('--jx','0px');syncMovement()}
+resetInputHandlers.push(resetJoy);
+const joyPointerDown=e=>{if(!acceptPointer(e))return;suppressNative(e);if(!canPlay()||joyStart)return;joyStart={kind:'pointer',id:e.pointerId??'mouse',x:e.clientX,y:e.clientY};safeCapture(joy,e);joyMove(e)};
+const joyPointerMove=e=>{if(joyStart?.kind!=='pointer'||joyStart.id!==(e.pointerId??'mouse'))return;suppressNative(e);joyMove(e)};
+const joyPointerEnd=e=>{if(joyStart?.kind!=='pointer'||joyStart.id!==(e.pointerId??'mouse'))return;resetJoy()};
+joy.addEventListener(pointerSupported?'pointerdown':'mousedown',joyPointerDown,nonPassive);
+joy.addEventListener(pointerSupported?'pointermove':'mousemove',joyPointerMove,nonPassive);
+for(const name of pointerSupported?['pointerup','pointercancel','lostpointercapture']:['mouseup'])joy.addEventListener(name,joyPointerEnd,nonPassive);
+for(const name of pointerSupported?['pointerup','pointercancel']:['mouseup'])addEventListener(name,joyPointerEnd,nonPassive);
+if(!pointerSupported)addEventListener('mousemove',joyPointerMove,nonPassive);
+if(touchPrimary){
+ joy.addEventListener('touchstart',e=>{suppressNative(e);if(!canPlay()||joyStart)return;const t=e.changedTouches[0];if(!t)return;joyStart={kind:'touch',id:t.identifier,x:t.clientX,y:t.clientY};joyMove(t)},nonPassive);
+ joy.addEventListener('touchmove',e=>{suppressNative(e);if(joyStart?.kind!=='touch')return;const t=Array.from(e.changedTouches).find(t=>t.identifier===joyStart.id);if(t)joyMove(t)},nonPassive);
+ const joyTouchEnd=e=>{suppressNative(e);if(joyStart?.kind==='touch'&&Array.from(e.changedTouches||[]).some(t=>t.identifier===joyStart.id))resetJoy()};
+ joy.addEventListener('touchend',joyTouchEnd,nonPassive);joy.addEventListener('touchcancel',joyTouchEnd,nonPassive);
+}
+addEventListener('blur',releaseControls);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseControls();if(playing)saveGame()}});
+addEventListener('pagehide',()=>{releaseControls();if(playing)saveGame()});
+function update(dt=1){
+ if(!canPlay())return;
+ if(sprinting){const block=sprintBlockReason(false);if(block)setSprinting(false,block)}
+ if(keys.l||keys.r||keys.j||!nearBench())resting=false;
+ const walkingPenalty=(needs.satiety<=10||needs.hydration<=10) ? .72 : 1;
+ const actualSpeed=(sprinting?speed*1.72:speed*walkingPenalty)*(1+skillLevels.agility*.03);
+ // One velocity determines body orientation and actual movement, even if both controls are pressed.
+ const movement=Number(keys.r)-Number(keys.l),previousX=p.x;
+ if(movement)p.dir=movement;
+ p.x=Math.max(60,Math.min(world.w-100,p.x+movement*actualSpeed*dt));
+ const traveled=p.x-previousX;
+ p.vx=dt>0?traveled/dt:0;
+ if(traveled){p.dir=Math.sign(traveled);p.walkPhase+=Math.abs(traveled)*.11}
+ updateNeeds(dt,Math.abs(traveled)>0,sprinting&&Math.abs(traveled)>0);
+ if(keys.j&&p.on){p.vy=-11;p.on=false;keys.j=false}
+ p.vy+=.55*dt;p.y+=p.vy*dt;
+ if(p.y+p.h>=world.ground){p.y=world.ground-p.h;p.vy=0;p.on=true}
+ for(const q of people){q.x+=q.d*q.s*dt;q.phase=(q.phase||0)+q.s*dt*.12;if(q.x<450){q.x=450;q.d=1}if(q.x>world.w-100){q.x=world.w-100;q.d=-1}}
+ for(const q of cars){q.x+=q.d*q.s*dt;if(q.x<-120)q.x=world.w+120;if(q.x>world.w+120)q.x=-120}
+ respawnItems(dt);
+ updateWorld();
+ updatePickUI();
+ updateCompanion(dt);
+ cam=Math.max(0,Math.min(world.w-W,p.x-W*.48))
+}
+function sx(x){return x-cam}
+function tree(x,y,s=1){
+ const X=sx(x);if(X<-60||X>W+60)return;ctx.fillStyle='#76502e';ctx.fillRect(X-5*s,y,10*s,55*s);
+ ctx.fillStyle='#247a43';ctx.beginPath();ctx.arc(X,y-4*s,31*s,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#2e9650';ctx.beginPath();ctx.arc(X-22*s,y+8*s,24*s,0,Math.PI*2);ctx.arc(X+20*s,y+10*s,26*s,0,Math.PI*2);ctx.fill();
+}
+function drawApartment(x,w,h,body,accent,label){
+ const y=world.ground-h,X=sx(x),depth=25;
+ if(X+w+depth<0||X>W)return;
+ roundRect(X+12,y+10,w+depth,h+8,6,'#27445c20');
+ ctx.fillStyle=gradient(ctx,X+w,y,depth,h,'#8eabbc','#647d91');
+ ctx.beginPath();ctx.moveTo(X+w,y);ctx.lineTo(X+w+depth,y-14);ctx.lineTo(X+w+depth,world.ground-8);ctx.lineTo(X+w,world.ground);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#eff8fb';ctx.beginPath();ctx.moveTo(X,y);ctx.lineTo(X+depth,y-14);ctx.lineTo(X+w+depth,y-14);ctx.lineTo(X+w,y);ctx.closePath();ctx.fill();
+ roundRect(X,y,w,h,5,gradient(ctx,X,y,w,h,'#fff9f0',body));
+ roundRect(X+8,y+7,w-16,23,5,accent);
+ ctx.fillStyle='#fff';ctx.font='bold 12px Arial';ctx.fillText('BLOK '+label,X+16,y+23);
+ for(let row=0;row<Math.floor((h-65)/51);row++){
+  const yy=y+40+row*51;
+  for(let col=0;col<4;col++){
+   const xx=X+13+col*((w-25)/4),ww=(w-60)/4;
+   roundRect(xx,yy,ww,30,3,'#526e85');
+   roundRect(xx+2,yy+2,ww-4,26,2,gradient(ctx,xx,yy,ww,30,'#d7faff','#629ac7'));
+   ctx.fillStyle='#ffffff8a';ctx.fillRect(xx+ww*.53,yy+2,2,26);
+   if((row+col)%2===0){roundRect(xx-4,yy+26,ww+8,12,2,'#e5f4fcbb');ctx.fillStyle='#7390a6';ctx.fillRect(xx-4,yy+36,ww+8,3)}
+  }
+ }
+ roundRect(X+w/2-26,world.ground-58,52,58,4,'#526779');
+ roundRect(X+w/2-21,world.ground-53,42,50,3,gradient(ctx,X,world.ground-53,42,50,'#c7e9f4','#6895b3'));
+ ctx.fillStyle='#e2f4ff';ctx.fillRect(X+w/2-1,world.ground-53,2,50);roundRect(X+w/2-34,world.ground-63,68,7,3,accent);
+}
+function drawShop(x){
+ const X=sx(x), y=world.ground-155;if(X+210<0||X>W)return;
+ roundRect(X,y,205,155,5,'#f3eadc');
+ ctx.fillStyle='#e84b3f';ctx.fillRect(X,y,205,36);
+ ctx.fillStyle='#fff';ctx.font='bold 22px Arial';ctx.fillText('SKLEP',X+67,y+25);
+ // awning
+ for(let i=0;i<8;i++){ctx.fillStyle=i%2?'#fff':'#e85a4f';ctx.fillRect(X+i*26,y+36,26,22)}
+ ctx.fillStyle='#b8e3f2';ctx.fillRect(X+20,y+65,165,65);
+ ctx.fillStyle='#fff8';ctx.fillRect(X+27,y+72,150,50);
+ ctx.fillStyle='#64748b';ctx.fillRect(X+83,y+65,5,65);
+ ctx.fillStyle='#334155';ctx.fillRect(X+88,y+119,38,36);
+}
+function drawKiosk(x){
+ const X=sx(x),y=world.ground-145;if(X+150<0||X>W)return;
+ roundRect(X,y,145,145,9,'#354152');
+ ctx.fillStyle='#16a34a';roundRect(X+8,y+9,129,42,6,'#16a34a');
+ ctx.fillStyle='#fff';ctx.font='bold 15px Arial';ctx.fillText('♻ KAUCJOMAT',X+16,y+35);
+ ctx.fillStyle='#b8e3f2';roundRect(X+25,y+62,95,47,5,'#b8e3f2');
+ ctx.fillStyle='#0f766e';ctx.font='bold 25px Arial';ctx.fillText('♻',X+57,y+94);
+ ctx.fillStyle='#fff';ctx.font='bold 11px Arial';ctx.fillText('ODDAJ BUTELKI',X+28,y+129);
+}
+function drawBottle(x,y,t){
+ const X=sx(x),base=y;if(X<-20||X>W+20)return;
+ ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(X,base+5,10,3.5,0,0,Math.PI*2);ctx.fill();
+ if(t===1){ // can
+   ctx.fillStyle='#ef4444';roundRect(X-6,base-23,12,23,3,'#ef4444');
+   ctx.fillStyle='#fca5a5';ctx.fillRect(X-4,base-19,8,2);
+ } else if(t===5||t===6){
+   const col=t===5?'#8cecfe':'#ffd65e';ctx.save();ctx.shadowColor=t===5?'#46e7ff':'#ffb900';ctx.shadowBlur=17;roundRect(X-9,base-31,18,31,6,col);roundRect(X-4,base-38,8,8,2,t===5?'#6c9dfe':'#b98426');ctx.shadowBlur=0;ctx.fillStyle='#fff9';ctx.fillRect(X-5,base-24,4,15);ctx.fillStyle=t===5?'#426de0':'#b07414';ctx.font='bold 14px Arial';ctx.textAlign='center';ctx.fillText(t===5?'◆':'★',X,base-8);ctx.restore();
+ } else if(t===4){
+   ctx.shadowColor='#fde047';ctx.shadowBlur=14;ctx.fillStyle='#facc15';roundRect(X-7,base-25,14,25,4,'#facc15');ctx.shadowBlur=0;
+   ctx.fillStyle='#fff7';ctx.fillRect(X-4,base-20,8,3);
+ } else {
+   const col=t===0?'#38bdf8':t===2?'#22c55e':'#f59e0b';
+   ctx.fillStyle=col;roundRect(X-7,base-25,14,25,5,col);
+   ctx.fillStyle=col;ctx.fillRect(X-3,base-30,6,6);
+   ctx.fillStyle='#fff7';ctx.fillRect(X-4,base-17,8,2);
+ }
+}
+// Shared articulated character: same clothing and colors in creator and world.
+const skins=['#f0c3a3','#d9a27d','#b97950','#8d583b'], hairs=['#2b211b','#5b3826','#c48a45','#161616'];
+const shirts=['#2563eb','#16a34a','#7c3aed','#dc2626'], pants=['#1e3a8a','#334155','#111827','#4b5563'],packs=['#166534','#1d4ed8','#7c2d12','#4c1d95'];
+function human(c,x,feet,scale,dir,phase,style,player=false){
+ // The entire articulated model faces +X in local coordinates; mirror it as a unit for left-facing motion.
+ c.save();c.translate(x,feet);c.scale(scale,scale);
+ const skin=style.skin,hair=style.hair,shirt=style.shirt,jeans=style.pants,shoe=style.shoes||'#eff4fb',glove=style.glove;
+ function limb(x1,y1,x2,y2,x3,y3,color,width){
+  c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.lineJoin='round';
+  c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.lineTo(x3,y3);c.stroke();
+ }
+ function oval(x,y,rx,ry,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill()}
+ function hand(x,y){
+  if(!glove){oval(x,y,4,5,skin);return}
+  rr(c,x-4.5,y-7,9,12,3,gradient(c,x-4.5,y-7,9,12,glove.color,glove.trim));
+  oval(x+3.8,y+1,2.1,3.8,glove.color);rr(c,x-4.5,y-7,9,2.5,1,glove.trim);
+  rr(c,x-2.7,y-2.8,5.4,1.5,.7,'#ffffff74');
+ }
+ function leg(offset,stride,far){
+  const kneeX=offset+stride*.50,footX=offset+stride,footY=-5-Math.max(0,stride*.20);
+  limb(offset,-45,kneeX,-25,footX,footY,far?'#26384d':jeans,far?10:12);
+  // Heel is left, long toe is right, in both poses.
+  rr(c,footX-5,footY-3,20,8,4,far?'#aab8c7':shoe);
+  rr(c,footX-5,footY+3,20,2,1,'#34465b');
+ }
+ oval(0,1,25,5,'#192e4930');c.scale(dir<0?-1:1,1);
+ const step=phase*14, lean=phase===0?0:1.7;
+ // Far limbs stay visible behind the narrow, side-on torso.
+ limb(-4,-73,-6+step*.40,-57,-5+step*.80,-46,'#30445b',9);
+ hand(-5+step*.80,-44);
+ leg(-4,-step,true);leg(2,step,false);
+ if(style.pack){
+  rr(c,-24,-78,16,36,7,gradient(c,-24,-78,16,36,style.pack,'#213d46'));
+  rr(c,-22,-58,11,14,4,'#ffffff45');rr(c,-24,-77,14,5,2,'#30434c');
+ }
+ // Side silhouette: forward chest, sloped back and hips; no front-facing collar or paired shoulders.
+ c.fillStyle=gradient(c,-13,-82,28,44,shirt,'#28394d');c.beginPath();
+ c.moveTo(-8,-81);c.quadraticCurveTo(1,-85,8+lean,-79);c.quadraticCurveTo(16+lean,-72,14,-62);
+ c.lineTo(9,-45);c.quadraticCurveTo(0,-39,-9,-44);c.lineTo(-13,-69);c.quadraticCurveTo(-14,-78,-8,-81);c.closePath();c.fill();
+ c.fillStyle='#ffffff24';c.beginPath();c.moveTo(6,-77);c.quadraticCurveTo(13,-72,11,-63);c.lineTo(7,-49);c.lineTo(2,-49);c.closePath();c.fill();
+ if(style.pack) {c.strokeStyle='#293943';c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(-8,-78);c.quadraticCurveTo(2,-78,5,-69);c.lineTo(-3,-48);c.stroke()}
+ // Near shoulder, elbow and hand follow the stride, seen from the side.
+ const armX=-2-step*.65;limb(-1,-73,-3-step*.32,-59,armX,-47,shirt,11);
+ limb(armX,-47,armX+1,-44,armX+1,-42,glove?glove.trim:skin,6);hand(armX+1,-42);
+ rr(c,-1,-89,10,12,3,skin);
+ // One visible ear, eye, nose and chin create a clear right-facing profile.
+ c.fillStyle=gradient(c,-10,-111,28,32,skin,'#a96f50');c.beginPath();
+ c.moveTo(-10,-98);c.bezierCurveTo(-13,-111,8,-117,15,-104);c.lineTo(15,-98);c.lineTo(20,-91);c.lineTo(15,-88);c.lineTo(15,-84);c.quadraticCurveTo(10,-79,1,-83);c.quadraticCurveTo(-9,-85,-10,-98);c.closePath();c.fill();
+ oval(-5,-94,4,5,skin);oval(-5,-94,1.5,2,'#ab7356');
+ c.fillStyle=hair;c.beginPath();c.moveTo(-10,-96);c.quadraticCurveTo(-16,-113,2,-114);c.quadraticCurveTo(17,-114,16,-103);c.quadraticCurveTo(8,-108,2,-102);c.lineTo(-2,-95);c.lineTo(-8,-92);c.closePath();c.fill();
+ oval(10,-97,1.8,2,'#26344a');c.strokeStyle='#764d40';c.lineWidth=1.2;c.beginPath();c.moveTo(13,-86);c.lineTo(16,-86);c.stroke();
+ if(style.cap){rr(c,-12,-115,29,9,5,'#ffb04a');rr(c,8,-108,16,4,2,'#dc7a29')}
+ c.restore();
+}
+function playerStyle(){return {skin:skins[look.skin%4],hair:hairs[look.hair%4],shirt:look.owned.jacket?'#3b465b':shirts[look.shirt%4],pants:pants[look.pants%4],pack:look.owned.propack?'#0f766e':packs[look.pack%4],shoes:look.owned.shoes?'#f8fafc':'#d6e1ea',cap:look.owned.cap,glove:activeGlove?GLOVES[activeGlove]:null}}
+function drawPerson(q){
+ if(sx(q.x)<-80||sx(q.x)>W+80)return;
+ let i=people.indexOf(q);human(ctx,sx(q.x),world.ground,.81+i*.025,q.d,Math.sin(q.phase||0),{skin:skins[(i+1)%4],hair:hairs[i%4],shirt:['#f18b56','#668cca','#a966bf','#469a80','#e5a84a','#7f6ce6'][i%6],pants:'#38495e',shoes:'#e7edf1'});
+}
+function drawCar(q){
+ // +X is the hood and headlights. Mirroring the whole vehicle means movement and facing agree.
+ const X=sx(q.x),Y=world.ground+42;if(X<-70||X>W+70)return;
+ ctx.save();ctx.translate(X,Y);ctx.scale(q.d<0?-1:1,1);
+ ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(0,13,45,7,0,0,Math.PI*2);ctx.fill();
+ rr(ctx,-43,-15,86,26,8,gradient(ctx,-43,-15,86,26,q.color,'#294456'));
+ // A sloping windshield and a distinctly long front hood.
+ ctx.fillStyle=q.color;ctx.beginPath();ctx.moveTo(-36,-12);ctx.lineTo(-27,-31);ctx.quadraticCurveTo(-23,-35,-16,-35);ctx.lineTo(8,-35);ctx.lineTo(26,-15);ctx.lineTo(37,-12);ctx.closePath();ctx.fill();
+ ctx.fillStyle=gradient(ctx,-28,-31,47,19,'#e1faff','#7fa9c6');ctx.beginPath();ctx.moveTo(-30,-16);ctx.lineTo(-23,-30);ctx.lineTo(-10,-30);ctx.lineTo(-10,-16);ctx.closePath();ctx.fill();
+ ctx.fillStyle=gradient(ctx,-7,-31,29,20,'#e6fbff','#6c93b0');ctx.beginPath();ctx.moveTo(-6,-30);ctx.lineTo(6,-30);ctx.lineTo(20,-16);ctx.lineTo(-6,-16);ctx.closePath();ctx.fill();
+ rr(ctx,-41,-13,82,5,2,'#ffffff35');rr(ctx,-7,-7,8,2,1,'#223b50');
+ // Red tail lamp at rear, bright headlamp at front.
+ rr(ctx,-44,-10,7,8,2,'#c91f35');rr(ctx,35,-11,9,8,3,'#fff5b0');rr(ctx,38,3,6,6,2,'#d9e3eb');rr(ctx,-44,4,6,5,2,'#8fa2b1');
+ for(const wx of [-27,27]){ctx.fillStyle='#172435';ctx.beginPath();ctx.arc(wx,11,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#a7b5c3';ctx.beginPath();ctx.arc(wx,11,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#455a6b';ctx.beginPath();ctx.arc(wx,11,2,0,Math.PI*2);ctx.fill()}
+ ctx.restore();
+}
+function drawCompanion(){
+ if(!activePet)return;
+ const X=sx(companion.x),Y=world.ground,cat=activePet==='cat';if(X<-50||X>W+50)return;
+ const c=ctx,fur=cat?'#efad58':'#c99059',dark=cat?'#b96b35':'#805031',light=cat?'#fff0d0':'#f8e6cc';
+ c.save();c.translate(X,Y);c.scale(cat?.83:1,cat?.83:1);
+ const stride=companion.moving?Math.sin(companion.phase)*5:0,bob=companion.moving?Math.abs(Math.sin(companion.phase))*1.6:0;
+ function ellipse(x,y,rx,ry,fill){c.fillStyle=fill;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill()}
+ function leg(x,y,dx,color){c.strokeStyle=color;c.lineWidth=5.5;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(x,y);c.lineTo(x+dx*.5,-7);c.lineTo(x+dx,-3);c.stroke();rr(c,x+dx-2,-5,9,5,2.4,light)}
+ ellipse(0,1,29,4,'#202e423b');c.scale(companion.dir<0?-1:1,1);
+ c.save();c.translate(0,-bob);
+ leg(-15,-19,-stride,dark);leg(12,-18,stride,dark);
+ c.strokeStyle=dark;c.lineWidth=cat?5:7;c.lineCap='round';c.beginPath();c.moveTo(-21,-20);
+ if(cat)c.bezierCurveTo(-38,-23,-35,-45,-23,-43+stride*.35);else c.quadraticCurveTo(-34,-23,-37,-34+stride*.6);c.stroke();
+ ellipse(-4,-21,23,12,gradient(c,-25,-33,45,25,light,fur));
+ ellipse(13,-22,9,11,fur);ellipse(13,-18,6,8,light);
+ leg(-11,-18,stride,fur);leg(16,-18,-stride,fur);
+ // Distinct heads: pointed ears and whiskers for the cat, rounded muzzle and floppy ear for the dog.
+ if(cat){
+  c.fillStyle=fur;c.beginPath();c.moveTo(11,-36);c.lineTo(12,-48);c.lineTo(21,-40);c.lineTo(27,-49);c.lineTo(31,-35);c.closePath();c.fill();
+  c.fillStyle='#e99b93';c.beginPath();c.moveTo(13,-39);c.lineTo(14,-45);c.lineTo(19,-40);c.closePath();c.fill();
+  c.fillStyle='#e99b93';c.beginPath();c.moveTo(23,-39);c.lineTo(27,-45);c.lineTo(29,-38);c.closePath();c.fill();
+  ellipse(22,-31,12,11,fur);ellipse(28,-27,7,5,light);ellipse(29,-34,2,2.4,'#2c3c39');ellipse(34,-29,2.1,1.7,'#ad5d5a');
+  c.strokeStyle='#704c37';c.lineWidth=.85;for(const yy of [-1,2]){c.beginPath();c.moveTo(30,-26);c.lineTo(40,-26+yy*2);c.stroke()}
+  c.strokeStyle=dark;c.lineWidth=2;for(let i=0;i<3;i++){c.beginPath();c.moveTo(-16+i*7,-31);c.lineTo(-14+i*7,-26);c.stroke()}
+ }else{
+  ellipse(20,-33,13,12,fur);ellipse(29,-27,10,7,light);ellipse(13,-33,6,11,dark);ellipse(26,-35,2.1,2.6,'#233440');ellipse(37,-29,4,3,'#263039');
+  c.strokeStyle='#734b39';c.lineWidth=1.1;c.beginPath();c.moveTo(31,-23);c.lineTo(36,-24);c.stroke();
+ }
+ rr(c,10,-22,13,4,2,cat?'#a84eac':'#2777c8');ellipse(20,-17,2.6,3,'#ffd34d');
+ c.restore();c.restore();
+}
+function drawPlayer(x,feet){
+ // The ground marker is visible even during jumps.
+ ctx.fillStyle='#132b4940';ctx.beginPath();ctx.ellipse(x,world.ground+1,24,5,0,0,Math.PI*2);ctx.fill();
+ human(ctx,x,feet,1,p.dir,p.vx?Math.sin(p.walkPhase):0,playerStyle(),true);
+ // readable marker distinguishes player from pedestrians
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(x-6,feet-124);ctx.lineTo(x+6,feet-124);ctx.lineTo(x,feet-117);ctx.closePath();ctx.fill();
+ // Short, readable feedback follows the player's head after a successful deposit.
+ const remaining=praiseUntil-gameTime;if(remaining>0){
+  const progress=1-Math.min(1,remaining/PRAISE_TIME),y=feet-148-progress*12;
+  ctx.save();ctx.globalAlpha=Math.min(1,remaining/450);ctx.font='bold 17px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.strokeStyle='#164c39';ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeText('Dobra robota!',x,y);ctx.fillStyle='#f0fff2';ctx.fillText('Dobra robota!',x,y);ctx.restore();
+ }
+}
+const miniPlayer=document.getElementById('miniPlayer');let lastMiniPct='';
+function updateMiniMap(){
+ const pct=Math.max(2,Math.min(98,(p.x/world.w)*100)).toFixed(2)+'%';
+ if(pct===lastMiniPct)return;lastMiniPct=pct;
+ miniPlayer.style.left=pct;miniPlayer.style.top='53%';
+}
+function drawHospital(x,w=320,h=248){
+ const X=sx(x),g=world.ground,y=g-h;if(X+w+28<0||X>W)return;
+ ctx.save();
+ // Modern hospital: two pale wings, central glazed tower, an overhanging entrance canopy.
+ rr(ctx,X+10,y+12,w+22,h,7,'#294c6230');
+ ctx.fillStyle='#9abacc';ctx.beginPath();ctx.moveTo(X+w,y+33);ctx.lineTo(X+w+26,y+16);ctx.lineTo(X+w+26,g-8);ctx.lineTo(X+w,g);ctx.closePath();ctx.fill();
+ rr(ctx,X,y+34,w,h-34,6,gradient(ctx,X,y+34,w,h-34,'#f8fffe','#cce6e3'));
+ rr(ctx,X+w*.31,y-2,w*.38,h+2,5,gradient(ctx,X+w*.31,y,w*.38,h,'#d7f0f8','#7cb6c5'));
+ // Roof caps cast a shallow side-on shadow.
+ ctx.fillStyle='#eefafb';ctx.beginPath();ctx.moveTo(X-5,y+34);ctx.lineTo(X+20,y+19);ctx.lineTo(X+w*.31,y+19);ctx.lineTo(X+w*.31,y+34);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#e7f6f6';ctx.beginPath();ctx.moveTo(X+w*.69,y+34);ctx.lineTo(X+w*.69+18,y+19);ctx.lineTo(X+w+26,y+19);ctx.lineTo(X+w,y+34);ctx.closePath();ctx.fill();
+ rr(ctx,X+w*.29,y-8,w*.42,9,3,'#628b9f');
+ // Large sign and a blue medical plus, rather than a residential block label.
+ rr(ctx,X+w*.32,y+8,w*.36,35,6,'#176990');ctx.fillStyle='#fff';ctx.font='bold 19px Arial';ctx.textAlign='center';ctx.fillText('SZPITAL',X+w*.50,y+32);
+ rr(ctx,X+12,y+46,32,32,6,'#197ba7');rr(ctx,X+24,y+52,8,20,2,'#fff');rr(ctx,X+18,y+58,20,8,2,'#fff');
+ for(const wing of [0,1]){const wx=X+(wing?w*.70:0);for(let r=0;r<3;r++)for(let col=0;col<2;col++){
+  const xx=wx+12+col*38,yy=y+90+r*34;rr(ctx,xx,yy,31,24,3,'#527d91');rr(ctx,xx+2,yy+2,27,20,2,gradient(ctx,xx,yy,27,20,'#d2f3ff','#81adca'));ctx.fillStyle='#fff9';ctx.fillRect(xx+14,yy+2,2,20);
+ }}
+ for(let r=0;r<3;r++){const yy=y+49+r*40;rr(ctx,X+w*.34,yy,w*.32,26,3,'#3f7d9d');rr(ctx,X+w*.35,yy+3,w*.30,20,2,gradient(ctx,X,y,w,h,'#a6d9eb','#5d95b7'));ctx.fillStyle='#e8faff';ctx.fillRect(X+w*.5-1,yy+2,2,22)}
+ // Hospital reception and sheltered front entrance.
+ rr(ctx,X+w*.28,g-75,w*.44,75,5,'#52788e');rr(ctx,X+w*.34,g-66,w*.32,66,4,'#c7eaf6');ctx.fillStyle='#7faec7';ctx.fillRect(X+w*.49,g-66,3,66);
+ rr(ctx,X+w*.25,g-81,w*.50,10,3,'#1c7d9a');rr(ctx,X+w*.25,g-66,5,65,2,'#829fac');rr(ctx,X+w*.75-5,g-66,5,65,2,'#829fac');
+ ctx.font='bold 10px Arial';ctx.fillStyle='#fff';ctx.fillText('WEJŚCIE',X+w*.50,g-73);ctx.restore();
+}
+function drawSchool(x,w=305,h=180){
+ const X=sx(x),g=world.ground,y=g-h;if(X+w+25<0||X>W)return;ctx.save();
+ // Low, warm brick school with a prominent pitched roof and an entrance tower.
+ rr(ctx,X+10,y+12,w+22,h,6,'#294c6228');ctx.fillStyle='#a66d4e';ctx.beginPath();ctx.moveTo(X+w,y+12);ctx.lineTo(X+w+22,y-1);ctx.lineTo(X+w+22,g-5);ctx.lineTo(X+w,g);ctx.closePath();ctx.fill();
+ rr(ctx,X,y+12,w,h-12,5,gradient(ctx,X,y,w,h,'#fff0ce','#d7ad82'));
+ ctx.fillStyle='#a95d4e';ctx.beginPath();ctx.moveTo(X-9,y+15);ctx.lineTo(X+28,y-27);ctx.lineTo(X+w-15,y-27);ctx.lineTo(X+w+24,y+15);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#c77764';ctx.beginPath();ctx.moveTo(X+28,y-27);ctx.lineTo(X+w-15,y-27);ctx.lineTo(X+w-4,y-15);ctx.lineTo(X+19,y-15);ctx.closePath();ctx.fill();
+ rr(ctx,X+w*.34,y-8,w*.32,h+8,4,'#e6c399');rr(ctx,X+w*.33,y-12,w*.34,10,3,'#a95d4e');
+ ctx.fillStyle='#fff9e9';ctx.beginPath();ctx.arc(X+w*.5,y+16,13,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#9b6b47';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.moveTo(X+w*.5,y+16);ctx.lineTo(X+w*.5,y+8);ctx.moveTo(X+w*.5,y+16);ctx.lineTo(X+w*.5+7,y+16);ctx.stroke();
+ rr(ctx,X+w*.35,y+37,w*.3,22,4,'#9b5b40');ctx.font='bold 15px Arial';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('SZKOŁA',X+w*.5,y+53);
+ for(const right of [false,true])for(let row=0;row<2;row++)for(let col=0;col<2;col++){
+  let xx=X+(right?w*.67+12:12)+col*40,yy=y+39+row*47;rr(ctx,xx,yy,33,32,3,'#896849');rr(ctx,xx+2,yy+2,29,28,2,gradient(ctx,xx,yy,29,28,'#e2f5fc','#86b7d3'));ctx.fillStyle='#f6eadb';ctx.fillRect(xx+15,yy+2,2,28);ctx.fillRect(xx+2,yy+15,29,2);
+ }
+ rr(ctx,X+w*.40,g-71,w*.20,71,4,'#765840');rr(ctx,X+w*.415,g-65,w*.17,61,3,'#acc4ca');ctx.fillStyle='#765840';ctx.fillRect(X+w*.50-1,g-66,2,66);rr(ctx,X+w*.36,g-76,w*.28,9,4,'#9b5b40');ctx.restore();
+}
+function drawMarket(x,w=302,h=148){
+ const X=sx(x),g=world.ground,y=g-h;if(X+w+25<0||X>W)return;ctx.save();
+ // Broad glass-front supermarket with a flat green roof and a separate delivery bay.
+ rr(ctx,X+10,y+10,w+16,h,6,'#294c6230');ctx.fillStyle='#7e9f8c';ctx.beginPath();ctx.moveTo(X+w,y);ctx.lineTo(X+w+22,y-13);ctx.lineTo(X+w+22,g-6);ctx.lineTo(X+w,g);ctx.closePath();ctx.fill();
+ rr(ctx,X,y,w,h,4,'#edf5e6');rr(ctx,X-2,y-9,w+8,13,4,'#337b61');rr(ctx,X+8,y+13,w-16,38,5,'#317c61');ctx.fillStyle='#fff';ctx.font='bold 23px Arial';ctx.textAlign='center';ctx.fillText('MARKET',X+w/2,y+39);
+ for(let i=0;i<4;i++){const xx=X+12+i*(w-24)/4;rr(ctx,xx,y+60,(w-41)/4,61,4,'#5d8192');rr(ctx,xx+3,y+63,(w-41)/4-6,55,2,gradient(ctx,xx,y+63,60,55,'#d4f7ff','#86b9c9'));ctx.fillStyle='#ffffff80';ctx.fillRect(xx+8,y+67,4,43);}
+ rr(ctx,X+w*.42,g-69,w*.20,69,4,'#3e6778');rr(ctx,X+w*.43,g-65,w*.18,65,3,'#b5e1ed');ctx.fillStyle='#3e6778';ctx.fillRect(X+w*.52-1,g-65,2,65);
+ rr(ctx,X+w*.39,g-74,w*.26,8,3,'#337b61');ctx.restore();
+}
+function drawEstateBackdrop(){
+ // distant city
+ for(let i=0;i<18;i++){
+  const x=i*260-180,X=sx(x),w=[155,188,128,212][i%4],h=[328,400,278,365,455][i%5],y=world.ground-h;
+  if(X+w+30<0||X>W)continue;
+  ctx.fillStyle=['#b8cbd3','#a9c1cb','#becfdc','#9bb9cd'][i%4];ctx.fillRect(X,y,w,h);
+  if(i%3===0){ctx.fillStyle='#a9c2ce';ctx.fillRect(X+24,y-25,w-48,25);ctx.fillStyle='#9eb5bf';ctx.fillRect(X+w*.58,y-39,7,17)}
+  if(i%4===2){ctx.fillStyle='#90b2c8';ctx.fillRect(X+w-13,y,13,h)}
+  ctx.fillStyle='#d9edf2';for(let yy=y+19;yy<world.ground-30;yy+=27)for(let xx=X+14;xx<X+w-12;xx+=31)ctx.fillRect(xx,yy,i%3===1?10:13,9);
+ }
+ // park
+ ctx.fillStyle='#65bd67';ctx.fillRect(sx(650),world.ground-110,570,110);
+ ctx.fillStyle='#d7c6a0';roundRect(sx(735),world.ground-88,350,18,8,'#d7c6a0');
+ // playground
+ ctx.fillStyle='#d94841';ctx.fillRect(sx(790),world.ground-170,12,82);ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.moveTo(sx(802),world.ground-170);ctx.lineTo(sx(870),world.ground-110);ctx.lineTo(sx(802),world.ground-110);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#2563eb';roundRect(sx(760),world.ground-175,125,18,6,'#2563eb');ctx.fillStyle='#f43f5e';ctx.fillRect(sx(865),world.ground-115,10,30);
+ for(let x=720;x<1180;x+=110)tree(x,world.ground-125,.9);
+ // apartments
+ drawApartment(470,225,230,'#ffe1c1','#ed9c65','A1');
+ drawHospital(1260,320,248);
+ drawSchool(1890,305,180);
+ drawApartment(2520,250,265,'#d9eaff','#7b9eef','A4');
+ drawMarket(3150,302,148);
+ drawApartment(3690,220,225,'#d9e3d3','#76a86d','A6');
+}
+function drawParkBackdrop(){
+ const y=world.ground;
+ // Layered green hills, a long walking path, ponds and a small pavilion.
+ ctx.fillStyle='#a5d798';for(let i=0;i<9;i++){const X=sx(i*550-120);if(X+340<0||X-340>W)continue;ctx.beginPath();ctx.ellipse(X,y-78,340,125,0,0,Math.PI*2);ctx.fill()}
+ ctx.fillStyle='#79c477';ctx.fillRect(sx(0),y-92,world.w,92);
+ roundRect(sx(0),y-57,world.w,24,12,'#dcc9a4');
+ for(let x=470;x<world.w;x+=180)tree(x,y-145,(x%3===0)?1.05:.9);
+ for(const x of [1120,2760]){const X=sx(x);if(X+180<0||X-180>W)continue;ctx.fillStyle='#59b8c5';ctx.beginPath();ctx.ellipse(X,y-78,180,51,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#c8f5f2';ctx.lineWidth=3;for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(X-60+i*26,y-80+(i%2)*10);ctx.lineTo(X-40+i*26,y-80+(i%2)*10);ctx.stroke()}}
+ for(const x of [1630,3370]){let X=sx(x),top=y-150;if(X+140<0||X-15>W)continue;rr(ctx,X,top+36,118,92,7,'#e4ca9e');for(let i=0;i<3;i++){rr(ctx,X+10+i*43,top+43,10,80,3,'#a16d39')};ctx.fillStyle='#397f58';ctx.beginPath();ctx.moveTo(X-15,top+41);ctx.lineTo(X+59,top-5);ctx.lineTo(X+132,top+41);ctx.closePath();ctx.fill();rr(ctx,X+25,top+91,70,7,3,'#87633c')}
+ for(let x=585;x<world.w;x+=285){const X=sx(x);if(X+38<0||X-4>W)continue;for(let i=0;i<5;i++){ctx.fillStyle=i%2?'#f39ca7':'#f1cb55';ctx.beginPath();ctx.arc(X+i*8,y-32-(i%2)*3,3.8,0,Math.PI*2);ctx.fill()}}
+}
+function drawWarehouse(x,w,h,body,accent,label){
+ const X=sx(x),y=world.ground-h;if(X+w+30<0||X>W)return;
+ rr(ctx,X+12,y+8,w+20,h,6,'#243c4930');
+ ctx.fillStyle='#6b8495';ctx.beginPath();ctx.moveTo(X+w,y);ctx.lineTo(X+w+26,y-15);ctx.lineTo(X+w+26,world.ground-8);ctx.lineTo(X+w,world.ground);ctx.closePath();ctx.fill();
+ rr(ctx,X,y,w,h,5,gradient(ctx,X,y,w,h,body,'#9b9b93'));ctx.fillStyle=accent;ctx.beginPath();ctx.moveTo(X-5,y+5);ctx.lineTo(X+45,y-26);ctx.lineTo(X+w+24,y-26);ctx.lineTo(X+w+29,y+5);ctx.closePath();ctx.fill();
+ rr(ctx,X+14,y+16,w-28,25,4,'#40586a');ctx.fillStyle='#f8fbff';ctx.font='bold 14px Arial';ctx.fillText(label,X+24,y+34);
+ for(let i=0;i<4;i++){const xx=X+18+i*(w-35)/4;rr(ctx,xx,y+55,(w-54)/4,26,3,'#426170');rr(ctx,xx+3,y+58,(w-54)/4-6,20,2,'#b4e1ee')}
+ rr(ctx,X+w*.42,world.ground-78,w*.43,78,4,'#425561');for(let yy=world.ground-68;yy<world.ground;yy+=10){ctx.fillStyle='#8296a0';ctx.fillRect(X+w*.42+5,yy,w*.43-10,2)}
+ for(let i=0;i<6;i++)rr(ctx,X+w*.43+i*13,world.ground-6,7,6,1,i%2?'#293542':'#f2c74d');
+}
+function drawIndustrialBackdrop(){
+ const y=world.ground;
+ for(let i=0;i<13;i++){const x=i*350-100,X=sx(x),h=125+(i%4)*32;if(X+310<0||X>W)continue;ctx.fillStyle=i%2?'#b6c1c6':'#a6b8bf';ctx.fillRect(X,y-h,310,h);ctx.fillStyle='#98a9af';ctx.fillRect(X+52,y-h-57,22,65);ctx.fillRect(X+87,y-h-33,15,38);}
+ for(const [x,w,h,body,accent,label] of [[480,300,188,'#ebd3b1','#b78259','MAGAZYN A'],[1070,365,220,'#c7d7de','#4d7888','HALA B'],[1900,380,195,'#ccc9b8','#866a59','LOGISTYKA'],[2680,345,240,'#ced4d9','#637989','HALA C'],[3520,360,195,'#e0c4ae','#b3765f','MAGAZYN D']])drawWarehouse(x,w,h,body,accent,label);
+ for(const x of [870,1595,2390,3180,3980]){const X=sx(x);if(X+135<0||X>W)continue;rr(ctx,X,y-72,135,62,4,'#b56448');rr(ctx,X+6,y-68,123,54,3,'#d28160');for(let i=0;i<10;i++){ctx.fillStyle='#94543f';ctx.fillRect(X+12+11*i,y-65,2,46)}}
+}
+function drawOffice(x,w,h,body,accent,label){
+ const X=sx(x),y=world.ground-h;if(X+w+24<0||X>W)return;
+ rr(ctx,X+10,y+8,w+22,h,6,'#34445a34');ctx.fillStyle='#718fa8';ctx.beginPath();ctx.moveTo(X+w,y);ctx.lineTo(X+w+22,y-15);ctx.lineTo(X+w+22,world.ground-7);ctx.lineTo(X+w,world.ground);ctx.closePath();ctx.fill();
+ rr(ctx,X,y,w,h,6,gradient(ctx,X,y,w,h,'#e9faff',body));rr(ctx,X+9,y+8,w-18,23,5,accent);ctx.fillStyle='#fff';ctx.font='bold 12px Arial';ctx.fillText(label,X+17,y+24);
+ for(let yy=y+43;yy<world.ground-59;yy+=39){for(let j=0;j<4;j++){const xx=X+12+j*(w-24)/4,ww=(w-39)/4;rr(ctx,xx,yy,ww,27,3,gradient(ctx,xx,yy,ww,27,'#c9f1ff','#5d86b5'));ctx.fillStyle='#fff7';ctx.fillRect(xx+ww*.45,yy+2,2,23)}}
+ rr(ctx,X+11,world.ground-47,w-22,47,5,'#465e76');rr(ctx,X+18,world.ground-42,w-36,37,4,'#c8e9f3');rr(ctx,X+w*.47,world.ground-42,w*.15,42,3,'#5e83a1');
+}
+function drawCenterBackdrop(){
+ const y=world.ground;
+ for(let i=0;i<17;i++){const X=sx(i*260-120),h=240+(i%5)*43;if(X+194<0||X>W)continue;ctx.fillStyle=i%2?'#b6cbe3':'#a2b9d1';ctx.fillRect(X,y-h,194,h);ctx.fillStyle='#d9e8f4';for(let yy=y-h+20;yy<y-25;yy+=34)for(let xx=X+20;xx<X+175;xx+=37)ctx.fillRect(xx,yy,15,13)}
+ for(const [x,w,h,body,accent,label] of [[470,245,295,'#abd4e9','#587da8','CITY POINT'],[1050,275,340,'#cad7f6','#707ac1','CENTRUM'],[1710,240,278,'#d8c6e8','#956eb5','GALERIA'],[2380,280,330,'#b4dcd7','#468d8e','BIUROWIEC'],[3090,265,305,'#c7d5ef','#5e83c4','HOTEL'],[3720,235,345,'#c1d9d4','#548c90','CITY TOWER']])drawOffice(x,w,h,body,accent,label);
+ for(let x=850;x<world.w;x+=520){tree(x,y-100,.7);const X=sx(x+60);ctx.fillStyle='#58677a';ctx.fillRect(X,y-145,4,125);rr(ctx,X-9,y-149,22,8,4,'#fff0ad')}
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ const sky=MAPS[activeMap].sky,g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,sky[0]);g.addColorStop(.58,sky[1]);g.addColorStop(1,sky[2]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // clouds
+ ctx.fillStyle='#fff9';for(let i=0;i<5;i++){const x=((i*340+80)-cam*.12)%(world.w+300)-150;const y=65+(i%2)*35;ctx.beginPath();ctx.arc(x,y,24,0,Math.PI*2);ctx.arc(x+25,y-10,30,0,Math.PI*2);ctx.arc(x+57,y,22,0,Math.PI*2);ctx.fill()}
+ // The active zone owns its visual scenery; shared kiosk and mechanics are retained.
+ if(activeMap==='estate')drawEstateBackdrop();else if(activeMap==='park')drawParkBackdrop();else if(activeMap==='industrial')drawIndustrialBackdrop();else drawCenterBackdrop();
+ drawKiosk(105);
+ drawShop(385);
+ // sidewalk and road
+ ctx.fillStyle='#e8e0d1';ctx.fillRect(sx(0),world.ground-28,world.w,28);ctx.strokeStyle='#c8c0b3';ctx.lineWidth=1;for(let x=Math.max(0,Math.floor(cam/52)*52);x<Math.min(world.w,cam+W+52);x+=52){ctx.beginPath();ctx.moveTo(sx(x),world.ground-28);ctx.lineTo(sx(x),world.ground);ctx.stroke()}
+ ctx.fillStyle=activeMap==='park'?'#86b979':activeMap==='industrial'?'#60717b':'#536576';ctx.fillRect(sx(0),world.ground,world.w,H-world.ground);ctx.fillStyle=activeMap==='park'?'#b2d49b':'#a5afba';ctx.fillRect(sx(0),world.ground,world.w,4);
+ if(activeMap==='park'){ctx.fillStyle='#d9c7a6';roundRect(sx(0),world.ground+27,world.w,42,18,'#d9c7a6')}else{ctx.fillStyle='#f2cf45';for(let x=Math.max(0,Math.floor(cam/120)*120);x<Math.min(world.w,cam+W+120);x+=120)ctx.fillRect(sx(x),world.ground+66,68,6)}
+ // street furniture
+ drawStreetActivities();
+ // collectibles on pavement/grass
+ for(const it of items)if(!it.taken){const base=world.ground-3;drawBottle(it.x,base,it.t)}
+ // people and cars
+ for(const q of people)drawPerson(q);for(const q of cars)drawCar(q);
+ drawCompanion();
+ drawWorldEffects();
+ drawPlayer(sx(p.x), p.y+p.h);
+ const a=actionTarget();drawActivityMarker(a);
+ const near=a.kind==='bottle'?a.item:null;
+ if(near){
+  const data=types[near.t],progress=near===collectTarget?collectTaps:0,needed=requiredTaps(near.t),X=sx(near.x),y=Math.abs(near.x-p.x)<34?Math.min(world.ground-61,p.y+p.h-143):world.ground-61;
+  if(X>-30&&X<W+30){
+   ctx.save();ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+   const caption=progress+'/'+needed+'  •  '+data[1]+'💰',tw=Math.max(68,ctx.measureText(caption).width+14);
+   rr(ctx,X-tw/2,y-9,tw,23,7,'#102b3bef');
+   ctx.fillStyle='#ffffff';ctx.fillText(caption,X,y+2);
+   rr(ctx,X-tw/2+5,y+9,tw-10,3,1.5,'#546879');
+   if(progress)rr(ctx,X-tw/2+5,y+9,(tw-10)*progress/needed,3,1.5,'#43e4a5');
+   ctx.fillStyle='#43e4a5';ctx.beginPath();ctx.moveTo(X-4,y+16);ctx.lineTo(X+4,y+16);ctx.lineTo(X,y+21);ctx.closePath();ctx.fill();ctx.restore();
+  }
+ }
+}
+// Persistent world, character skills, pets, quests and apartment.
+function loadExpansion(d){
+ if(!d||typeof d!=='object')return;
+ gameTime=safeNumber(d.clock,0,0,1e12,false);
+ for(const id of Object.keys(skillLevels))skillLevels[id]=safeNumber(d.skills?.[id],0,0,10);
+ // A migrated character receives exactly one point per completed level, never more.
+ let budget=Math.max(0,level-1);for(const id of Object.keys(skillLevels)){skillLevels[id]=Math.min(skillLevels[id],budget);budget-=skillLevels[id]}
+ for(const id of Object.keys(petProgress)){const v=d.petProgress?.[id];if(!petOwned[id])continue;petProgress[id].level=safeNumber(v?.level,1,1,10);petProgress[id].xp=safeNumber(v?.xp,0,0,petProgress[id].level*60-1)}
+ const h=d.home;if(h?.owned===true){home.owned=true;home.upgraded=h.upgraded===true;for(const id of Object.keys(FURNITURE))home.furniture[id]=h.furniture?.[id]===true;home.count=safeNumber(h.count,0,0,homeCapacity());home.value=safeNumber(h.value,0,0,home.count*500);home.restUntil=safeNumber(h.restUntil,0,0,1e12,false)}
+ const a=d.activity||{};
+ activity.bins=safeNumber(a.bins,0);activity.vouchers=safeNumber(a.vouchers,0,0,50);activity.events=safeNumber(a.events,0);
+ activity.title=Object.prototype.hasOwnProperty.call(TITLES,a.title)?a.title:'starter';
+ for(const id of Object.keys(MAPS)){activity.binReady[id]=Array.from({length:bins.length},(_,i)=>safeNumber(a.binReady?.[id]?.[i],0,0,1e12,false))}
+ activity.daily=a.daily&&typeof a.daily==='object'&&!Array.isArray(a.daily)?a.daily:null;activity.weekly=a.weekly&&typeof a.weekly==='object'&&!Array.isArray(a.weekly)?a.weekly:null;
+ activity.weather=Object.prototype.hasOwnProperty.call(WEATHER,a.weather)?a.weather:'sun';activity.weatherUntil=safeNumber(a.weatherUntil,gameTime+180000,0,1e12,false);
+ activity.nextEvent=safeNumber(a.nextEvent,gameTime+45000,0,1e12,false);
+ const e=a.event;if(e&&Object.prototype.hasOwnProperty.call(EVENTS,e.kind)&&Object.prototype.hasOwnProperty.call(MAPS,e.map)&&Number.isFinite(e.until)&&e.until>gameTime&&e.until<=gameTime+120000){activity.event={kind:e.kind,map:e.map,x:safeNumber(e.x,1500,560,world.w-140,false),until:e.until,used:e.used===true,returned:e.returned===true}}
+ savedPools=d.pools&&typeof d.pools==='object'?d.pools:{};
+}
+function expansionSave(){
+ const pools={};
+ for(const id of Object.keys(MAPS)){const arr=mapRuntime[id]?.items||savedPools[id];if(Array.isArray(arr))pools[id]=arr.filter(it=>!it.event||validEventItem(id)).map(it=>({x:it.x,t:it.t,taken:!!it.taken,respawnAt:it.respawnAt||0,b:it.b||0,event:!!it.event}))}
+ return {clock:gameTime,skills:skillLevels,petProgress,home,activity,pools};
+}
+function validEventItem(mapId){const e=activity.event;return !!e&&e.until>gameTime&&e.map===mapId&&['festival','match'].includes(e.kind)}
+function restorePool(id,fallback){
+ const saved=savedPools[id];if(!Array.isArray(saved)||saved.length<55||saved.length>80)return fallback;
+ const base=saved.filter(v=>v&&!v.event),approved=(v)=>Number.isInteger(v.t)&&MAPS[id].weights[v.t]>0&&(v.t!==6||level>=20)&&Number.isFinite(v.x)&&v.x>=560&&v.x<=world.w-140;
+ if(base.length!==55||base.some(v=>!approved(v)))return fallback;
+ return saved.filter(v=>v&&approved(v)&&(!v.event||validEventItem(id))).map(v=>({x:v.x,t:v.t,taken:v.taken===true,respawnAt:safeNumber(v.respawnAt,0,0,1e12,false),b:safeNumber(v.b,0,0,6,false),event:v.event===true}));
+}
+function localDateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function periodKey(weekly){const d=new Date();if(weekly){d.setDate(d.getDate()-((d.getDay()+6)%7))}return localDateKey(d)}
+const QUESTS={daily:[{id:'collect',name:'Zbierz 30 opakowań',target:30,reward:65},{id:'bin',name:'Przeszukaj 3 śmietniki',target:3,reward:35},{id:'deposit',name:'Oddaj opakowania 3 razy',target:3,reward:40}],weekly:[{id:'collect',name:'Zbierz 200 opakowań',target:200,reward:350},{id:'bin',name:'Przeszukaj 20 śmietników',target:20,reward:180},{id:'deposit',name:'Oddaj opakowania 20 razy',target:20,reward:250}]};
+function refreshQuests(){
+ for(const kind of ['daily','weekly']){
+  const key=periodKey(kind==='weekly'),q=activity[kind];
+  if(!q||q.key!==key){activity[kind]={key,progress:{},claimed:{}}}
+  const record=activity[kind];if(!record.progress||typeof record.progress!=='object'||Array.isArray(record.progress))record.progress={};if(!record.claimed||typeof record.claimed!=='object'||Array.isArray(record.claimed))record.claimed={};
+  for(const def of QUESTS[kind]){record.progress[def.id]=safeNumber(record.progress[def.id],0,0,def.target);record.claimed[def.id]=record.claimed[def.id]===true}
+ }
+}
+function questProgress(id,count){refreshQuests();for(const kind of ['daily','weekly']){const def=QUESTS[kind].find(d=>d.id===id);if(def)activity[kind].progress[id]=Math.min(def.target,activity[kind].progress[id]+count)}}
+function claimQuest(kind,id){
+ if(!playing||!Object.prototype.hasOwnProperty.call(QUESTS,kind))return;refreshQuests();
+ const def=QUESTS[kind].find(q=>q.id===id),record=activity[kind];if(!def||record.claimed[id]||record.progress[id]<def.target)return;
+ record.claimed[id]=true;coins+=def.reward;profile.earned+=def.reward;profile.missions++;addXP(kind==='daily'?30:100);journalMsg('✅ Nagroda odebrana: +'+def.reward+' monet');saveGame();ui();
+}
+function homeCapacity(){return (home.upgraded?120:60)+(home.furniture.closet?40:0)}
+function homeAccess(){return playing&&activeMap==='estate'&&p.x<=450}
+function journalMsg(s){document.getElementById('journalMessage').textContent=s}
+function openJournal(tab='goals'){
+ if(!playing)return;releaseControls();document.getElementById('journalPanel').style.display='block';document.getElementById('journalPanel').scrollTop=0;journalMsg('');showJournal(tab);
+}
+function showJournal(tab){
+ if(!['goals','skills','home'].includes(tab))return;journalTab=tab;
+ for(const id of ['goals','skills','home']){const suffix=id[0].toUpperCase()+id.slice(1);document.getElementById('journal'+suffix).hidden=id!==tab;document.getElementById('journalTab'+suffix).classList.toggle('active',id===tab)}
+ journalMsg('');renderJournal();
+}
+function skillPoints(){return Math.max(0,level-1-Object.values(skillLevels).reduce((a,b)=>a+b,0))}
+function investSkill(id){
+ if(!playing||!Object.prototype.hasOwnProperty.call(skillLevels,id)||skillPoints()<=0||skillLevels[id]>=10)return;
+ skillLevels[id]++;clearCollect();clearBin();journalMsg('⭐ Rozwinięto: '+SKILLS[id].name+' ('+skillLevels[id]+'/10)');saveGame();ui();updatePickUI();
+}
+function chooseTitle(id){
+ if(!playing||!Object.prototype.hasOwnProperty.call(TITLES,id)||!TITLES[id].test())return;
+ activity.title=id;saveGame();ui();journalMsg('Tytuł: '+TITLES[id].name);
+}
+function buyHome(){
+ if(!playing||home.owned)return;if(coins<HOME_PRICE){journalMsg('Brakuje '+moneyText(HOME_PRICE-coins)+' monet.');return}
+ coins-=HOME_PRICE;home.owned=true;saveGame();ui();journalMsg('🏠 Mieszkanie kupione! Wróć na Osiedle w okolice kaucjomatu.');
+}
+function upgradeHome(){
+ if(!playing||!home.owned||home.upgraded||!homeAccess())return;if(coins<HOME_UPGRADE){journalMsg('Brakuje '+moneyText(HOME_UPGRADE-coins)+' monet.');return}
+ coins-=HOME_UPGRADE;home.upgraded=true;saveGame();ui();journalMsg('✅ Większe mieszkanie i schowek: '+homeCapacity()+' miejsc.');
+}
+function buyFurniture(id){
+ if(!home.owned||!homeAccess()||!Object.prototype.hasOwnProperty.call(FURNITURE,id)||home.furniture[id])return;
+ const f=FURNITURE[id];if(coins<f.price){journalMsg('Brakuje '+moneyText(f.price-coins)+' monet.');return}
+ coins-=f.price;home.furniture[id]=true;saveGame();ui();journalMsg('✅ Kupiono: '+f.name);
+}
+function restAtHome(){
+ if(!home.owned||!homeAccess())return;
+ if(gameTime<home.restUntil){journalMsg('Odpoczynek dostępny za '+Math.ceil((home.restUntil-gameTime)/1000)+' sekund aktywnej gry.');return}
+ if(needs.stamina>=99.99){journalMsg('Kondycja jest już pełna.');return}
+ const gain=50+(home.upgraded?15:0)+(home.furniture.bed?25:0)+(home.furniture.sofa?10:0);
+ needs.stamina=clampNeed(needs.stamina+gain);home.restUntil=gameTime+60000;setSprinting(false);saveGame();ui();journalMsg('🛏️ Odpoczynek w mieszkaniu · kondycja '+needPercent(needs.stamina)+'%.');
+}
+function transferHome(withdraw){
+ if(!home.owned||!homeAccess())return;
+ if(withdraw){
+  if(!home.count){journalMsg('Schowek jest pusty.');return}
+  if(bag+home.count>cap){journalMsg('Za mało miejsca w plecaku, aby odebrać całą zawartość schowka.');return}
+  bag+=home.count;haul+=home.value;home.count=0;home.value=0;journalMsg('📦 Odbierasz zawartość schowka.');
+ }else{
+  if(!bag){journalMsg('Plecak jest pusty.');return}
+  if(home.count+bag>homeCapacity()){journalMsg('Za mało miejsca w schowku na cały plecak.');return}
+  home.count+=bag;home.value+=haul;bag=0;haul=0;journalMsg('📦 Opakowania czekają w mieszkaniu.');
+ }
+ saveGame();ui();updatePickUI();
+}
+function homeButton(id,label,disabled){const b=document.getElementById(id);b.textContent=label;b.disabled=disabled}
+function drawHome(){
+ const c=document.getElementById('homeCanvas').getContext('2d');c.clearRect(0,0,520,250);
+ c.fillStyle=gradient(c,0,0,520,185,home.upgraded?'#f8e9ca':'#d7e5df','#f5eadd');c.fillRect(0,0,520,180);c.fillStyle='#c39872';c.fillRect(0,180,520,70);
+ c.strokeStyle='#a77c58';c.lineWidth=1;for(let i=0;i<8;i++){c.beginPath();c.moveTo(i*75,180);c.lineTo(i*100-70,250);c.stroke()}
+ rr(c,195,22,126,104,8,'#718b98');rr(c,201,28,114,92,4,'#a5e0ff');c.fillStyle='#fff9';c.fillRect(256,28,5,92);c.fillRect(201,72,114,5);
+ c.fillStyle='#e7fafc';c.beginPath();c.ellipse(235,50,21,9,0,0,Math.PI*2);c.fill();
+ rr(c,25,135,150,60,8,'#8f634d');rr(c,30,125,140,49,10,home.furniture.bed?'#55aea0':'#b9bdbe');rr(c,34,132,36,23,5,'#fff6df');
+ rr(c,36,159,130,38,7,home.furniture.bed?'#378d85':'#8fa2ae');c.fillStyle='#654a3f';c.fillRect(33,195,8,12);c.fillRect(156,195,8,12);
+ if(home.furniture.sofa){rr(c,197,135,126,55,12,'#d58b7d');rr(c,190,166,140,42,10,'#b76a65');rr(c,196,171,60,24,6,'#e5a89a');rr(c,264,171,60,24,6,'#e5a89a')}
+ else{rr(c,210,171,94,15,4,'#b88b60');c.fillStyle='#866345';c.fillRect(215,186,6,26);c.fillRect(292,186,6,26)}
+ if(home.furniture.closet){rr(c,370,42,117,166,5,'#946c4c');rr(c,376,49,49,151,3,'#d1a77b');rr(c,431,49,49,151,3,'#d1a77b');c.fillStyle='#72503c';c.fillRect(415,119,4,16);c.fillRect(437,119,4,16)}
+ else{rr(c,370,156,117,51,6,'#ad805a');rr(c,370,149,117,17,5,'#c79c71');c.fillStyle='#72503c';c.fillRect(418,171,22,8)}
+ if(home.upgraded){rr(c,195,215,145,22,10,'#7bb6b0');rr(c,70,26,70,42,5,'#956f50');rr(c,75,31,60,32,3,'#8ab6a0')}
+ if(home.owned&&homeAccess())human(c,348,221,.78,-1,0,playerStyle(),true);
+ if(!home.owned){c.fillStyle='#061d37a8';c.fillRect(0,0,520,250);c.fillStyle='#fff';c.font='bold 22px Arial';c.textAlign='center';c.fillText('Mieszkanie na Osiedlu',260,119);c.font='14px Arial';c.fillText('Do kupienia za monety z gry',260,145);c.textAlign='start'}
+}
+function renderJournal(){
+ refreshQuests();
+ if(journalTab==='goals'){
+  const e=activity.event,ev=e&&e.until>gameTime?EVENTS[e.kind].name+' · '+Math.ceil((e.until-gameTime)/1000)+' s · '+(e.kind==='sale'?'wszystkie mapy':MAPS[e.map].name)+'<br><small>'+EVENTS[e.kind].description+(e.returned?' Portfel oddany!':'')+'</small>':'Następne wydarzenie za '+Math.max(0,Math.ceil((activity.nextEvent-gameTime)/1000))+' s aktywnej gry.';
+  document.getElementById('eventDetails').innerHTML='<div class="petInfo"><b>'+worldTimeText()+'</b><small>'+ev+'</small></div>';
+  for(const kind of ['daily','weekly']){const r=activity[kind];document.getElementById(kind+'Quests').innerHTML=QUESTS[kind].map(q=>{const n=r.progress[q.id],claimed=r.claimed[q.id],ready=n>=q.target&&!claimed;return '<div class="row journalRow"><div class="petInfo"><b>'+q.name+'</b><small>'+n+'/'+q.target+' · '+q.reward+' 💰</small><div class="bar"><i style="width:'+100*n/q.target+'%"></i></div></div><button class="buy" '+(ready?'':'disabled')+' onclick="claimQuest(\''+kind+'\',\''+q.id+'\')">'+(claimed?'ODEBRANO':ready?'ODBIERZ':'W TRAKCIE')+'</button></div>'}).join('')}
+ }else if(journalTab==='skills'){
+  document.getElementById('skillPoints').textContent='Dostępne punkty: '+skillPoints()+' ⭐';
+  document.getElementById('skillRows').innerHTML=Object.entries(SKILLS).map(([id,f])=>'<div class="row journalRow"><div class="petInfo"><b>'+f.name+' · '+skillLevels[id]+'/10</b><small>'+f.effect+'</small></div><button class="buy" '+(skillPoints()>0&&skillLevels[id]<10?'':'disabled')+' onclick="investSkill(\''+id+'\')">+ 1</button></div>').join('');
+  document.getElementById('titleRows').innerHTML=Object.entries(TITLES).map(([id,t])=>'<div class="row journalRow"><div class="petInfo"><b>'+t.name+'</b><small>'+t.desc+'</small></div><button class="buy" '+(t.test()&&activity.title!==id?'':'disabled')+' onclick="chooseTitle(\''+id+'\')">'+(activity.title===id?'AKTYWNY':t.test()?'WYBIERZ':'🔒')+'</button></div>').join('');
+ }else{
+  const access=homeAccess(),owned=home.owned;drawHome();
+  document.getElementById('homeSummary').textContent=owned?(home.upgraded?'Rozbudowane mieszkanie':'Twoje mieszkanie')+' · schowek '+home.count+'/'+homeCapacity()+' · wartość '+moneyText(home.value)+' 💰':'Kup mieszkanie za '+moneyText(HOME_PRICE)+' monet. Schowek na 60 opakowań, regeneracja kondycji i możliwość kupowania mebli.';
+  document.getElementById('homeLocation').textContent=owned?(access?'Jesteś w okolicy mieszkania — możesz korzystać z wyposażenia.':'Wróć na Osiedle, w okolice kaucjomatu, aby wejść do mieszkania.'):'';
+  homeButton('homeBuy',owned?'✅ Posiadasz mieszkanie':'Kup · '+moneyText(HOME_PRICE)+' 💰',owned);
+  homeButton('homeUpgrade',home.upgraded?'✅ Rozbudowano':'Rozbuduj · '+moneyText(HOME_UPGRADE)+' 💰',!owned||!access||home.upgraded);
+  homeButton('homeRest','🛏️ Odpocznij'+(gameTime<home.restUntil?' · '+Math.ceil((home.restUntil-gameTime)/1000)+' s':''),!owned||!access||gameTime<home.restUntil||needs.stamina>=99.99);
+  homeButton('homeStore','🎒 Odłóż plecak',!owned||!access||!bag||home.count+bag>homeCapacity());
+  homeButton('homeWithdraw','📦 Odbierz rzeczy',!owned||!access||!home.count||home.count+bag>cap);
+  document.getElementById('furnitureRows').innerHTML=Object.entries(FURNITURE).map(([id,f])=>'<div class="row journalRow"><div class="petInfo"><b>'+f.name+'</b><small>'+f.effect+'</small></div><button class="buy" '+(owned&&access&&!home.furniture[id]?'':'disabled')+' onclick="buyFurniture(\''+id+'\')">'+(home.furniture[id]?'✅ KUPIONO':moneyText(f.price)+' 💰')+'</button></div>').join('');
+ }
+}
+function saleActive(){return activity.event?.kind==='sale'&&activity.event.until>gameTime}
+function shopPrice(raw){return Math.max(1,Math.floor(raw*(1-skillLevels.trade*.02)*(saleActive()?.8:1)+1e-8))}
+function supplyPrice(raw){return Math.max(1,Math.ceil(shopPrice(raw)*(activity.vouchers>0?.5:1)))}
+function renderExpansion(){
+ refreshQuests();
+ if(!TITLES[activity.title]?.test())activity.title='starter';
+ document.getElementById('profileTitle').textContent='Tytuł: '+TITLES[activity.title].name;
+ document.getElementById('discountInfo').textContent=(saleActive()?'🏷️ Promocja −20% · ':'')+(skillLevels.trade?'Handel −'+skillLevels.trade*2+'% · ':'')+(activity.vouchers?'🎟️ Kupony: '+activity.vouchers+' (−50% na kolejny zakup jedzenia lub napoju)':'');
+ for(const [id,price] of Object.entries({bag:100,speed:150,range:200,luck:300}))document.getElementById('upgrade_'+id).textContent=moneyText(shopPrice(price))+' 💰';
+ renderWorldHud(true);if(document.getElementById('journalPanel').style.display==='block')renderJournal();
+}
+function collectRange(){return range+(activePet==='dog'?8+petProgress.dog.level*2:0)}
+function addPetXP(n){if(!activePet)return;const v=petProgress[activePet];if(v.level>=10)return;v.xp+=n;while(v.level<10&&v.xp>=v.level*60){v.xp-=v.level*60;v.level++}if(v.level===10)v.xp=0}
+let missionCompletedNotice=false;
+function gainPackage(type){
+ if(bag>=cap||!types[type])return false;const t=types[type];bag++;haul+=t[1];mission++;profile.collected++;profile.types[type]=(profile.types[type]||0)+1;addXP(t[2]);addPetXP(2+t[3]);questProgress('collect',1);
+ if(mission===10){mission=0;coins+=100;profile.missions++;profile.earned+=100;addXP(100);missionCompletedNotice=true}
+ return true;
+}
+function nearBench(){
+ let nearest=null;for(const x of benchLocations){if(Math.abs(p.x-x)<48&&(nearest===null||Math.abs(p.x-x)<Math.abs(p.x-nearest)))nearest=x}return nearest;
+}
+function binTimes(){return activity.binReady[activeMap]||(activity.binReady[activeMap]=Array(bins.length).fill(0))}
+function clearBin(){binTarget=null;binTaps=0}
+function actionTarget(){
+ if(p.x<300){clearBin();clearCollect();return {kind:'deposit'}}
+ if(binTarget!==null&&(Math.abs(p.x-(bins[binTarget]+17))>54||bag>=cap||binTimes()[binTarget]>gameTime))clearBin();
+ const it=targetBottle();if(collectTarget&&it)return {kind:'bottle',item:it};
+ if(binTarget!==null)return {kind:'bin',index:binTarget};
+ const e=activity.event;if(e?.kind==='wallet'&&e.map===activeMap&&e.until>gameTime&&!e.returned&&Math.abs(p.x-e.x)<52)return {kind:'wallet'};
+ const bench=nearBench();if(resting&&bench!==null)return {kind:'bench',x:bench};
+ // The nearest target wins, but an empty bench or used bin cannot steal an active bottle.
+ let best=it?{kind:'bottle',item:it,d:Math.abs(it.x-p.x)}:null;
+ for(let i=0;i<bins.length;i++){const d=Math.abs(p.x-bins[i]-17);if(d>50||bag>=cap)continue;const left=binTimes()[i]-gameTime;if(left>0&&it)continue;if(!best||d<best.d)best={kind:left>0?'cooldown':'bin',index:i,left,d}}
+ if(bench!==null&&(!best||Math.abs(p.x-bench)<best.d))best={kind:'bench',x:bench,d:Math.abs(p.x-bench)};
+ return best||{kind:bag>=cap?'full':'none'};
+}
+function searchBin(index){
+ if(index<0||index>=bins.length||bag>=cap||binTimes()[index]>gameTime||Math.abs(p.x-bins[index]-17)>54)return;
+ resting=false;clearCollect();if(binTarget!==index){binTarget=index;binTaps=0}binTaps++;if(binTaps<6){updatePickUI();return}
+ clearBin();binTimes()[index]=gameTime+180000;activity.bins++;questProgress('bin',1);addXP(8);
+ const r=Math.random();let msg;
+ if(r<.12&&activity.vouchers<50){activity.vouchers++;msg='🎟️ Znaleziono kupon −50% na zapasy!'}
+ else if(r<.35){const reward=3+Math.floor(Math.random()*10);coins+=reward;profile.earned+=reward;msg='🗑️ Znaleziono '+reward+' monet!'}
+ else{const count=Math.min(cap-bag,1+Math.floor(Math.random()*3));let value=0;for(let i=0;i<count;i++){const t=randomType(activeMap,4);if(gainPackage(t))value+=types[t][1]}msg='🗑️ Znaleziono '+count+' opak. · '+value+' 💰 w plecaku'}
+ if(missionCompletedNotice){msg+=' · 🏆 +100 za misję';missionCompletedNotice=false}
+ toast(msg);saveGame();ui();updatePickUI();
+}
+function isNight(){return (gameTime%720000)>=480000}
+function worldTimeText(){return (isNight()?'🌙 Noc':'☀️ Dzień')+' · '+WEATHER[activity.weather]}
+function markEventUsed(){const e=activity.event;if(e&&!e.used&&e.until>gameTime){e.used=true;activity.events++}}
+function returnWallet(){
+ const e=activity.event;if(!e||e.kind!=='wallet'||e.map!==activeMap||e.returned||e.until<=gameTime||Math.abs(p.x-e.x)>=52)return;
+ e.returned=true;markEventUsed();coins+=60;profile.earned+=60;addXP(35);toast('👛 Portfel zwrócony właścicielowi! +60 💰');saveGame();ui();updatePickUI();
+}
+function beginEvent(kind){
+ if(!Object.prototype.hasOwnProperty.call(EVENTS,kind))return;
+ const map=activeMap,x=Math.max(620,Math.min(world.w-360,p.x+(p.x<world.w/2?480:-480)));
+ activity.event={kind,map,x,until:gameTime+90000,used:false,returned:false};
+ activity.nextEvent=gameTime+240000;
+ if(['festival','match'].includes(kind)){
+  // Temporary event pickups disappear after the event. They never respawn.
+  for(let i=0;i<12;i++){const xx=Math.max(560,Math.min(world.w-140,x-220+i*40+(Math.random()-.5)*18));items.push({x:xx,t:kind==='match'&&Math.random()<.65?1:randomType(map),taken:false,respawnAt:0,b:0,event:true})}
+ }
+ toast(EVENTS[kind].name+'! Sprawdź dziennik.');saveGame();ui();
+}
+function finishEvent(){
+ for(const id of Object.keys(MAPS)){
+  const state=mapRuntime[id];if(state){for(let i=state.items.length-1;i>=0;i--)if(state.items[i].event){if(collectTarget===state.items[i])clearCollect();state.items.splice(i,1)}}
+  if(Array.isArray(savedPools[id]))savedPools[id]=savedPools[id].filter(it=>!it.event);
+ }
+ activity.event=null;saveGame();ui();
+}
+let lastWorldHud='',lastWorldTick=-1;
+function renderWorldHud(force=false){
+ const e=activity.event,active=e&&e.until>gameTime,seconds=active?Math.ceil((e.until-gameTime)/1000):0;
+ let eventText=active?EVENTS[e.kind].name+' · '+seconds+' s':'';
+ if(active&&e.kind!=='sale'&&e.map!==activeMap)eventText+=' · '+MAPS[e.map].name;
+ if(active&&e.kind!=='sale'&&e.map===activeMap&&!e.returned)eventText+=' · '+(e.x>=p.x?'→':'←')+Math.round(Math.abs(e.x-p.x)/10)*10;
+ const signature=worldTimeText()+'|'+eventText;if(!force&&signature===lastWorldHud)return;lastWorldHud=signature;
+ document.getElementById('worldTime').textContent=worldTimeText();document.getElementById('worldEvent').textContent=eventText;
+}
+function updateWorld(){
+ if(activity.event&&activity.event.until<=gameTime)finishEvent();
+ if(!activity.event&&gameTime>=activity.nextEvent){const options=Object.keys(EVENTS);beginEvent(options[Math.floor(Math.random()*options.length)])}
+ if(gameTime>=activity.weatherUntil){const options=Object.keys(WEATHER).filter(k=>k!==activity.weather);activity.weather=options[Math.floor(Math.random()*options.length)];activity.weatherUntil=gameTime+180000;saveGame();}
+ const tick=Math.floor(gameTime/1000);if(tick!==lastWorldTick){lastWorldTick=tick;refreshQuests();renderWorldHud()}
+}
+function drawStreetActivities(){
+ const g=world.ground;
+ for(let i=0;i<bins.length;i++){const X=sx(bins[i]);if(X<-45||X>W+45)continue;const ready=binTimes()[i]<=gameTime;
+  rr(ctx,X,g-57,35,43,6,ready?'#25865a':'#627b70');rr(ctx,X-2,g-61,39,9,3,ready?'#17633e':'#425e53');ctx.fillStyle='#fff';ctx.font='16px Arial';ctx.fillText('♻',X+9,g-32);
+  ctx.fillStyle=ready?'#bbffb9':'#d9b677';ctx.beginPath();ctx.arc(X+29,g-48,3,0,Math.PI*2);ctx.fill();
+ }
+ for(const x of benchLocations){const X=sx(x)-37;if(X<-85||X>W+85)continue;ctx.fillStyle='#65472d';ctx.fillRect(X+7,g-45,6,33);ctx.fillRect(X+63,g-45,6,33);rr(ctx,X,g-62,75,20,4,'#9b7045');rr(ctx,X-2,g-43,79,9,3,'#b58b57');ctx.fillStyle='#724c2f';ctx.fillRect(X+4,g-55,67,2)}
+ const e=activity.event;
+ if(e&&e.map===activeMap&&e.until>gameTime){let X=sx(e.x);if(X>-120&&X<W+120){
+  if(e.kind==='wallet'&&!e.returned){rr(ctx,X-9,g-20,20,14,4,'#945732');rr(ctx,X+2,g-16,9,6,2,'#d2a16a');ctx.fillStyle='#f9eabb';ctx.font='bold 14px Arial';ctx.fillText('👛',X-10,g-26)}
+  if(['festival','match'].includes(e.kind)){
+   if(e.kind==='festival'){
+    // A small festival booth with a striped peaked canopy, distinct from the football area.
+    rr(ctx,X-63,g-86,126,69,4,'#e7d2a7');ctx.fillStyle='#ffedcd';ctx.fillRect(X-57,g-79,114,42);ctx.fillStyle='#a9755a';ctx.fillRect(X-66,g-38,132,9);
+    for(let i=0;i<6;i++){ctx.fillStyle=i%2?'#fff5dc':'#e2647b';ctx.beginPath();ctx.moveTo(X-67+i*22,g-86);ctx.lineTo(X-45+i*22,g-86);ctx.lineTo(X-34+i*11,g-111);ctx.lineTo(X-45+i*11,g-111);ctx.closePath();ctx.fill()}
+   }else{
+    // Match landmark: football goal and simple pitch scoreboard.
+    rr(ctx,X-67,g-85,134,68,4,'#4e9668');ctx.strokeStyle='#e7f2e7';ctx.lineWidth=3;ctx.strokeRect(X-50,g-75,100,54);ctx.lineWidth=1;for(let i=1;i<8;i++){ctx.beginPath();ctx.moveTo(X-50+i*12.5,g-74);ctx.lineTo(X-50+i*12.5,g-22);ctx.stroke()}for(let j=1;j<5;j++){ctx.beginPath();ctx.moveTo(X-49,g-75+j*10.8);ctx.lineTo(X+49,g-75+j*10.8);ctx.stroke()}ctx.fillStyle='#f8f6df';ctx.beginPath();ctx.arc(X+38,g-29,6,0,Math.PI*2);ctx.fill();ctx.fillStyle='#273d49';ctx.fillRect(X+36,g-31,4,4);
+   }
+   rr(ctx,X-74,g-118,148,19,5,e.kind==='festival'?'#d64971':'#227a6b');ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 13px Arial';ctx.fillText(e.kind==='festival'?'FESTYN':'MECZ',X,g-104);ctx.textAlign='start';
+   ctx.fillStyle='#d3bb94';ctx.fillRect(X-67,g-98,5,81);ctx.fillRect(X+62,g-98,5,81);
+   ctx.strokeStyle='#fffac9';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X-67,g-89);ctx.quadraticCurveTo(X,g-62,X+66,g-89);ctx.stroke();for(let i=0;i<7;i++){const xx=X-56+i*18,yy=g-87+12*Math.sin(i/6*Math.PI);ctx.fillStyle=['#f5c34b','#e86b79','#52c6ac'][i%3];ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+12,yy);ctx.lineTo(xx+6,yy+11);ctx.fill()}
+  }
+ }}
+}
+function drawWorldEffects(){
+ ctx.save();
+ if(isNight()){ctx.fillStyle='rgba(12,26,68,.48)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fdf1ae';ctx.beginPath();ctx.arc(W*.17,Math.min(H*.23,150),18,0,Math.PI*2);ctx.fill()}
+ const time=gameTime/1000;
+ if(activity.weather==='rain'){ctx.strokeStyle='#d7edff9c';ctx.lineWidth=1.3;ctx.beginPath();for(let i=0;i<64;i++){const x=((i*73+time*76)%W+W)%W,y=(i*41+time*230)%H;ctx.moveTo(x,y);ctx.lineTo(x-7,y+24)}ctx.stroke()}
+ if(activity.weather==='snow'){ctx.fillStyle='#ffffffe0';for(let i=0;i<55;i++){const x=((i*83+Math.sin(time+i)*17+time*7)%W+W)%W,y=(i*63+time*29)%H;ctx.beginPath();ctx.arc(x,y,1.3+i%3*.55,0,Math.PI*2);ctx.fill()}}
+ ctx.restore();
+}
+function marker(text,x,y,color='#18374b'){
+ const X=sx(x);if(X<-80||X>W+80)return;ctx.save();ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.textBaseline='middle';const w=ctx.measureText(text).width+14;rr(ctx,X-w/2,y-11,w,22,7,color);ctx.fillStyle='#fff';ctx.fillText(text,X,y);ctx.restore();
+}
+function drawActivityMarker(a){
+ const g=world.ground;
+ if(a.kind==='bin'||a.kind==='cooldown')marker(a.kind==='bin'?'🗑 '+binTaps+'/6':'⏳ '+Math.ceil(a.left/1000)+' s',bins[a.index]+17,g-75);
+ else if(a.kind==='bench')marker(resting?'⚡ Odpoczynek':'🪑 Odpocznij',a.x,g-76);
+ else if(a.kind==='wallet')marker('👛 Zwróć portfel',activity.event.x,g-43);
+ if(activePet==='dog'){
+  let rare=null,dist=300+petProgress.dog.level*35;
+  for(const it of items)if(!it.taken&&types[it.t][3]>=2&&Math.abs(it.x-p.x)<dist){rare=it;dist=Math.abs(it.x-p.x)}
+  if(rare&&dist>collectRange())marker('🐾 '+(rare.x>p.x?'→':'←')+' Rzadki okaz',p.x,p.y-40,'#547533');
+ }
+}
+
+// No repeated canvas painting while the start screen/menu is open or the tab is hidden.
+// A resize still invalidates the static frame, and the active game resumes on the next frame.
+let last=0;
+function loop(now){
+ const dt=last?Math.min(2,(now-last)/16.667):1;last=now;
+ if(canPlay()){update(dt);draw();updateMiniMap();frameDirty=false}
+ else if(frameDirty&&!document.hidden){draw();updateMiniMap();frameDirty=false}
+ requestAnimationFrame(loop);
+}
+ui();updatePickUI();resize();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
