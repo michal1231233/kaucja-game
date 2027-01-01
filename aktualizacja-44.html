@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#073b1e">
+<title>Aktualizacja Kaucji 4.4</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;padding:20px;display:grid;place-items:center;background:linear-gradient(160deg,#102b23,#073b1e);color:#eaffef;font:16px system-ui,-apple-system,sans-serif}
+main{width:min(100%,440px);padding:24px;background:#102338;border:1px solid #47745b;border-radius:22px;box-shadow:0 12px 40px #0005;text-align:center}
+img{width:64px;height:64px;border-radius:14px}
+h1{font-size:23px;margin:12px 0;color:#b1ffca}
+p{line-height:1.55;margin:10px 0}#status{min-height:55px;color:#dcf7e4;font-weight:700}
+button{width:100%;margin-top:12px;min-height:48px;color:#092716;background:#22c55e;border:0;border-radius:11px;font:800 16px system-ui;padding:10px}
+button:disabled{opacity:.5}#help{font-size:13px;color:#b9d1c7}
+a{color:#a7e9ae}progress{width:100%;height:12px;accent-color:#22c55e}
+</style>
+</head>
+<body>
+<main>
+<img src="./kaucja-icon-192.png" alt="">
+<h1>KAUCJA 4.4</h1>
+<p>Naprawa aktualizacji aplikacji</p>
+<progress id="progress" max="4" value="0"></progress>
+<p id="status" role="status" aria-live="polite">Przygotowuję aktualizację…</p>
+<button id="retry" type="button" disabled>SPRÓBUJ PONOWNIE</button>
+<p id="help">Postęp gry, konto oraz ustawienia pozostają bez zmian. Nie zamykaj tej strony podczas aktualizacji.</p>
+<a id="game" href="./Kaucja.html?release=440" hidden>Otwórz grę</a>
+</main>
+<script>
+'use strict';
+const statusEl=document.getElementById('status'), progressEl=document.getElementById('progress'), button=document.getElementById('retry'),gameLink=document.getElementById('game');
+const marker='440-ranking-ios-1';
+let running=false;
+function status(text,step){statusEl.textContent=text;progressEl.value=step;}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function getText(url,limit){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),limit);
+ try{
+   const r=await fetch(url,{cache:'no-store',signal:ctrl.signal,credentials:'same-origin'});
+   if(!r.ok)throw Error('http '+r.status);
+   return await r.text();
+ }finally{clearTimeout(timer)}
+}
+async function waitForActivation(reg,url){
+ const deadline=Date.now()+60000;
+ while(Date.now()<deadline){
+  if(reg.active?.scriptURL===url&&reg.active.state==='activated'&&navigator.serviceWorker.controller?.scriptURL===url)return;
+  await sleep(250);
+ }
+ throw Error('timeout');
+}
+async function repair(){
+ if(running)return;
+ running=true;button.disabled=true;gameLink.hidden=true;
+ try{
+  if(!('serviceWorker' in navigator)||!window.isSecureContext)throw Error('browser');
+  status('1/4 — Sprawdzam aktualną grę na serwerze…',1);
+  const target=new URL('./Kaucja.html',location.href);
+  target.searchParams.set('release','440');
+  target.searchParams.set('repair',String(Date.now()));
+  const html=await getText(target.href,45000);
+  if(!html.includes('<meta name="kaucja-build" content="'+marker+'">')||!html.includes('id="rankPanel44"')||!html.includes('id="installPanel44"')||!/<\/html>\s*$/i.test(html))throw Error('old game');
+  status('2/4 — Pobieram nowy mechanizm aktualizacji…',2);
+  const worker=new URL('./kaucja-sw.js',location.href);
+  worker.searchParams.set('repair44',String(Date.now()));
+  const script=await getText(worker.href,15000);
+  if(!script.includes(marker))throw Error('old worker');
+  status('3/4 — Instaluję wersję 4.4. To może potrwać chwilę…',3);
+  const registration=await navigator.serviceWorker.register(worker.href,{scope:'./',updateViaCache:'none'});
+  await waitForActivation(registration,worker.href);
+  status('4/4 — Aktualizacja gotowa! Otwieram Kaucję 4.4…',4);
+  gameLink.href=target.href;gameLink.hidden=false;
+  await sleep(450);
+  location.replace(target.href);
+ }catch(e){
+  const msg=e.message==='browser'?'Otwórz tę stronę w Chrome lub Safari.':e.message.startsWith('old')?'GitHub Pages nie udostępnia jeszcze wszystkich plików 4.4. Spróbuj ponownie za chwilę.':'Nie udało się potwierdzić aktualizacji. Sprawdź internet i spróbuj ponownie.';
+  status(msg,0);button.disabled=false;
+ }finally{running=false}
+}
+button.addEventListener('click',repair);
+repair();
+</script>
+</body>
+</html>
